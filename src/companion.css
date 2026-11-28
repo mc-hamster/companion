@@ -518,21 +518,29 @@ tr[isnsehidden="1"] .nseToggleIcon:before,.nseToggleIcon.nseIndividuallyBlacklis
 #content .epc-version-control:hover{background:#7a8ba720}
 #content .epc-version-control:focus-visible{outline:2px solid #4289dd;outline-offset:2px}
 #content [data-ep-inline-download]{display:none!important}
-#content .epc-version-downloads{display:grid;width:max-content;max-width:100%;gap:2px;margin:0;padding:0;list-style:none}
+#content .epc-version-downloads{display:inline-grid;flex:none;align-self:flex-start;inline-size:max-content;max-inline-size:100%;vertical-align:top}
+#content .torrent_icon_container>.epc-version-downloads{margin-inline-end:4px}
 #content .epc-version-downloads:empty{display:none}
-#content .epc-version-downloads li{display:grid;grid-template-columns:minmax(0,1fr) 18px 28px;align-items:center;gap:5px;margin:0;padding:0}
-#content .epc-version-downloads li a{font-weight:700;text-align:end}
-#content .epc-version-download-check{display:grid;place-items:center;width:18px;height:18px;font-weight:750;line-height:1}
-#content .epc-version-download-check:not(:empty){border-radius:50%;background:#287643;color:#fff}
-#content .epc-version-download-action{display:grid;place-items:center;width:28px;min-height:26px;margin:0;padding:0;border:0;border-radius:4px;background:transparent;color:var(--epc-accent,#2756a4);cursor:pointer}
-#content .epc-version-download-action:hover{background:#7a8ba720}
-#content .epc-version-download-action:focus-visible{outline:2px solid #4289dd;outline-offset:2px}
+#content .epc-version-download-row{display:grid;grid-template-columns:minmax(0,1fr) 18px 18px;column-gap:4px;align-items:center;min-block-size:22px}
+#content .epc-version-download-name{font-weight:700;text-align:end;text-decoration:none}
+#content .epc-version-download-name:hover{text-decoration:underline}
+#content .epc-version-download-check{display:grid;place-items:center}
+#content .epc-version-check-fallback{display:grid;place-items:center;width:16px;height:16px;border-radius:50%;background:linear-gradient(#bbe295,#539b38);color:#fff;font:bold 12px/1 system-ui,sans-serif}
+#content .epc-version-downloads :is(a,button).epc-version-download-action{all:unset;box-sizing:border-box;display:grid;place-items:center;width:18px;min-height:22px;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;cursor:pointer}
+#content .epc-version-downloads .epc-version-native-glyph{position:relative;display:block;width:18px;height:22px;animation-play-state:paused}
+#content .epc-version-download-action:hover .epc-version-native-glyph{animation-play-state:running}
+#content .epc-version-downloads :is(a,button).epc-version-download-action:focus-visible{outline:2px solid #4289dd;outline-offset:1px}
 #content .epc-version-download-action:disabled{opacity:.5;cursor:default}
-#content .epc-version-download-action span{display:grid;justify-items:center;font:bold 18px/14px system-ui,sans-serif}
-#content .epc-version-download-action span::after{content:"";width:12px;height:4px;border:2px solid currentColor;border-top:0;border-radius:0 0 3px 3px}
+#content .epc-version-download-fallback{display:grid;justify-items:center;width:16px;height:17px;color:#234c9c}
+#content .epc-version-download-fallback::before{content:"";width:13px;height:12px;background:linear-gradient(#193683,#1976c5 50%,#193683);clip-path:polygon(31% 0,69% 0,69% 52%,100% 52%,50% 100%,0 52%,31% 52%)}
+#content .epc-version-download-fallback::after{content:"";box-sizing:border-box;width:16px;height:5px;border:2px solid currentColor;border-top:0;border-radius:0 0 2px 2px}
 #content .epc-version-download-status{display:block}
 #content .epc-version-download-status:empty{display:none}
-@media(pointer:coarse){#content .epc-version-downloads li{grid-template-columns:minmax(0,1fr) 18px 44px}#content .epc-version-download-action{width:44px;min-height:44px}}
+@media(pointer:coarse){
+  #content .epc-version-download-row{grid-template-columns:minmax(0,1fr) 18px 32px}
+  #content .epc-version-download-row,#content .epc-version-downloads :is(a,button).epc-version-download-action{min-block-size:36px}
+  #content .epc-version-downloads :is(a,button).epc-version-download-action{width:32px}
+}
 #content a[data-ep-tag-tone]:not([data-ep-tag-tone=""],.nseHiddenTag,.nseHardPassTag){
   background:var(--epc-tag-background);color:var(--epc-tag-foreground)!important;
   box-sizing:border-box;padding-inline:.45em;border-radius:999px;

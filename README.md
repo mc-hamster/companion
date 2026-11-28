@@ -2,7 +2,7 @@
 
 Make Empornium easier to browse with image previews, filters, saved searches, and more results on one page.
 
-**[Install stable Companion](https://raw.githubusercontent.com/mc-hamster/companion/main/dist/EmporniumCompanion.user.js)** · **[2.16.21](dist/EmporniumCompanion-2.16.21.user.js)**
+**[Install stable Companion](https://raw.githubusercontent.com/mc-hamster/companion/main/dist/EmporniumCompanion.user.js)** · **[2.16.22](dist/EmporniumCompanion-2.16.22.user.js)**
 
 Companion is a small add-on that runs through [Tampermonkey](https://www.tampermonkey.net/) in your browser. You'll need your own Empornium account.
 
@@ -11,7 +11,7 @@ Companion is a small add-on that runs through [Tampermonkey](https://www.tamperm
 - **Preview before opening.** See thumbnails beside results and hover over them for a larger image. Click a preview to keep it open.
 - **Browse in a grid.** Switch to thumbnail cards. Open an image preview to see a larger version. Choose card width in Settings or Getting started.
 - **Filter and recognize results.** Filter by tags, titles, or uploaders. Highlight tags with named colors and browse results in a category.
-- **Compare versions at a glance.** Similar releases appear together. Download any version directly from its grouped result. Versions are listed from highest to lowest resolution. Use **Show version details** to see the original results.
+- **Compare versions at a glance.** Similar releases appear together. The download icons stack in their usual spot beside the result, with the highest resolution first. Use **Show version details** to see the original results.
 - **Your searches, one click away.** Save a search and run it again from the toolbar.
 - **More results without page hopping.** Add the next few pages to your current search or collage, or let Companion load them automatically.
 - **Fewer repeated image downloads.** Companion saves supported images in your browser for reuse and retries images that have trouble loading.

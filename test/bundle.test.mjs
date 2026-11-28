@@ -579,11 +579,11 @@ test('List column choices use heading identity, keep sorting accessible and appl
   } finally { f.close(); }
 });
 
-test('grouped versions show inline download actions in descending resolution order in List and Grid', async () => {
+test('grouped versions stack native download and review icons in the original slot in List and Grid', async () => {
   const path = id => '/torrents.php?action=download&id=' + id + '&authkey=fixture';
-  const rows = rowHTML(1, { title: 'Mountain Walk [720p]', size: '800 MiB', downloadHref: path(101) + '&usetoken=0' }) +
+  const rows = rowHTML(1, { title: 'Mountain Walk [720p]', size: '800 MiB', downloadHref: path(101) + '&usetoken=0', verified: true }) +
     rowHTML(2, { title: 'Mountain Walk [1080p H.264]', size: '1.4 GiB', downloadHref: path(2), extra: 'snatched' }) +
-    rowHTML(3, { title: 'Mountain Walk [4K]', downloadHref: path(3) + '&usetoken=1' }) +
+    rowHTML(3, { title: 'Mountain Walk [4K]', downloadHref: path(3) + '&usetoken=1', verified: true }) +
     rowHTML(4, { title: 'Solo Walk [720p]', downloadHref: path(4) }) +
     rowHTML(5, { title: 'Mountain Walk [1920×1080]', downloadHref: path(5) }) +
     rowHTML(6, { title: 'Mountain Walk [AV1]', downloadHref: path(6) });
@@ -593,9 +593,18 @@ test('grouped versions show inline download actions in descending resolution ord
     const versions = row(1).querySelector('.epc-versions');
     const control = versions.querySelector('.epc-version-control');
     const native = row(1).querySelector('.fixture-download');
-    const choices = () => [...versions.querySelectorAll('.epc-version-download-action')];
+    const rail = native.closest('.torrent_icon_container');
+    const review = rail.querySelector(':scope > .icon[title="Checked by staff"]');
+    const list = rail.querySelector('.epc-version-downloads');
+    const bookmark = rail.querySelector('.fixture-bookmark');
+    const choices = () => [...list.querySelectorAll('.epc-version-download-action')];
     assert.equal(control.textContent, 'Show version details');
-    assert.equal(f.win.getComputedStyle(native).display, 'none');
+    assert.equal(list.nextElementSibling, review, rail.innerHTML);
+    assert.equal(review.nextElementSibling, native.parentElement);
+    assert.equal(native.parentElement.nextElementSibling, bookmark);
+    assert.equal(f.win.getComputedStyle(native.parentElement).display, 'none');
+    assert.equal(f.win.getComputedStyle(review).display, 'none');
+    assert.notEqual(f.win.getComputedStyle(bookmark).display, 'none');
     assert.equal(new URL(native.href).search, new URL(path(101) + '&usetoken=0', native.baseURI).search);
     assert.equal(control.getAttribute('aria-expanded'), 'false');
     assert.equal(row(2).classList.contains('epc-version-hidden'), true);
@@ -606,13 +615,19 @@ test('grouped versions show inline download actions in descending resolution ord
     row(4).querySelector('.fixture-download').click();
     assert.deepEqual(clicked, [4], 'a single version still downloads directly');
     assert.deepEqual(choices().map(button => button.getAttribute('aria-label')), [
-      'Download 4K', 'Download 1080p · H.264 · 1.4 GiB (previously downloaded)',
+      'Download 4K', 'Download 1080p · H.264 · 1.4 GiB',
       'Download 1920×1080', 'Download 720p · 800 MiB', 'Download AV1'
     ]);
-    assert.deepEqual([...versions.querySelectorAll('li a')].map(label => label.textContent),
+    assert.deepEqual([...list.querySelectorAll('.epc-version-download-name')].map(label => label.textContent),
       ['[4K]', '[1080p]', '[1920×1080]', '[720p]', 'AV1']);
-    assert.equal(new URL(versions.querySelector('li a').href).search, '?id=3');
-    assert.equal(versions.querySelectorAll('.epc-version-download-check:not(:empty)').length, 1);
+    assert.equal(new URL(list.querySelector('.epc-version-download-name').href).search, '?id=3');
+    assert.deepEqual([...list.querySelectorAll('.epc-version-download-check .icon_torrent_okay')]
+      .map(icon => icon.closest('[role=listitem]').querySelector('.epc-version-download-name').textContent), ['[4K]', '[720p]']);
+    assert.equal(list.querySelectorAll('.epc-version-download-action .icon_torrent_download').length, choices().length);
+    assert.equal(list.querySelectorAll('.epc-version-download-action .icon_torrent_leeching').length, choices().length);
+    assert.equal(choices()[0].tagName, 'BUTTON', 'the token-only result uses the detail lookup');
+    assert.equal(choices()[1].tagName, 'A');
+    assert.equal(choices()[3].href, native.href);
     choices()[1].focus();
     choices()[1].querySelector('[aria-hidden=true]').click();
     assert.deepEqual(clicked, [4, 2], 'the inline download icon activates its original download link');
@@ -643,7 +658,9 @@ test('grouped versions show inline download actions in descending resolution ord
     groupVersions.checked = false;
     groupVersions.dispatchEvent(new f.win.Event('change', { bubbles: true }));
     await until(() => !control.isConnected);
-    assert.notEqual(f.win.getComputedStyle(native).display, 'none');
+    assert.equal(list.isConnected, false);
+    assert.notEqual(f.win.getComputedStyle(review).display, 'none');
+    assert.notEqual(f.win.getComputedStyle(native.parentElement).display, 'none');
     native.click();
     assert.deepEqual(clicked, [4, 2, 1, 1], 'turning off grouping restores the original action');
     assert.equal(f.errors.length, 0, f.errors.join('\n'));
@@ -668,7 +685,7 @@ test('selecting a version without a results download reads only its detail page 
       else click.call(this);
     };
     const versions = f.doc.querySelector('.epc-versions');
-    const button = versions.querySelector('button[aria-label="Download 1080p"]');
+    const button = f.doc.querySelector('button[aria-label="Download 1080p"]');
     const status = versions.querySelector('[role=status]');
     const cancel = versions.querySelector('button[hidden]');
     assert.equal(requests.length, 0, 'rendering the inline choices makes no requests');
@@ -689,7 +706,7 @@ test('selecting a version without a results download reads only its detail page 
       '<a href="https://elsewhere.test/torrents.php?action=download&amp;id=2">Wrong site</a>' +
       '<a href="?action=download&amp;id=2" onclick="return false">Custom site action</a>'));
     await until(() => status.textContent.includes('Direct download unavailable'));
-    assert.equal(new URL(versions.querySelector('li a').href).search, '?id=2');
+    assert.equal(new URL(f.doc.querySelector('.epc-version-download-name').href).search, '?id=2');
     assert.equal(activated.length, 1);
 
     button.focus();
@@ -1176,7 +1193,7 @@ test('version grouping respects live filtering and restores archived Hard Pass v
   const f = await setup({ nseTaglist: 'blocked', nseHardPassEnabled: true, nseHardPassTaglist: 'hard', nseRemoveHardPassResults: true }, rows);
   try {
     let button = f.doc.querySelector('.epc-version-control');
-    assert.deepEqual([...button.closest('.epc-versions').querySelectorAll('li a')].map(link => link.textContent),
+    assert.deepEqual([...button.closest('tr').querySelectorAll('.epc-version-download-name')].map(link => link.textContent),
       ['[1080p]', '[480p]']);
     const optionIDs = () => [button.closest('tr'), ...button.getAttribute('aria-controls').split(' ').map(id => f.doc.getElementById(id))]
       .map(row => row.dataset.fixtureId);
@@ -1213,7 +1230,7 @@ test('backfilled variants join the same expanded group with previews and tag hig
     assert.equal(f.doc.querySelectorAll('tr.torrent').length, 3);
     assert.equal(button.textContent, 'Hide version details'); assert.equal(f.doc.activeElement, button);
     assert.equal(button.getAttribute('aria-controls').split(' ').length, 2);
-    assert.deepEqual([...f.doc.querySelectorAll('.epc-version-downloads li a')].map(label => label.textContent),
+    assert.deepEqual([...f.doc.querySelectorAll('.epc-version-download-name')].map(label => label.textContent),
       ['[2160p]', '[1080p]', '[720p]']);
     const third = f.doc.querySelector('[data-fixture-id="3"]');
     assert.ok(third.querySelector('.nseToggleIcon')); assert.equal(third.querySelector('.tags a').dataset.epTagTone, 'favorite');

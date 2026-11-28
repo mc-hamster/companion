@@ -2,11 +2,13 @@ import { JSDOM, VirtualConsole } from 'jsdom';
 import { escapeHTML } from '../src/core.mjs';
 
 export function rowHTML(id = 1, { title = 'Example ' + id, tags = 'sample.tag', uploader = 'ExampleUser', extra = '',
-  size = '4', downloadHref = '' } = {}) {
-  const download = downloadHref ? '<a class="fixture-download" href="' + escapeHTML(downloadHref) + '">DL</a>' : '';
+  size = '4', downloadHref = '', verified = false } = {}) {
+  const review = verified ? '<span class="icon" title="Checked by staff"><div class="icon_container"><div class="icon_stack"><i class="font_icon torrent_icons icon_torrent_okay"></i></div></div></span>' : '';
+  const download = downloadHref ? '<span class="icon"><a class="fixture-download" href="' + escapeHTML(downloadHref) +
+    '"><div class="icon_container"><div class="icon_stack"><i class="font_icon torrent_icons download icon_torrent_download"></i><i class="font_icon torrent_icons download icon_torrent_leeching"></i></div></div></a></span>' : '';
   return '<tr class="torrent rowa" data-fixture-id="' + id + '">' +
     '<td class="cats_col"><div title="Category">CAT</div></td><td>' +
-    '<span class="torrent_icon_container"><span class="icon"><a href="/torrents.php?id=' + id + '"><div class="icon_container"><div class="icon_stack"><i class="font_icon torrent_icons ' + extra + '"></i></div></div></a></span>' + download + '</span> ' +
+    '<span class="torrent_icon_container"><span class="icon"><a href="/torrents.php?id=' + id + '"><div class="icon_container"><div class="icon_stack"><i class="font_icon torrent_icons ' + extra + '"></i></div></div></a></span>' + review + download + '<span class="icon fixture-bookmark"></span></span> ' +
     '<a class="fixture-title" href="/torrents.php?id=' + id + '" onmouseover="return overlib(overlay' + id + ')" onmouseout="return nd()">' + escapeHTML(title) + '</a>' +
     '<div class="tags">' + tags.split(' ').map(t => '<a href="/torrents.php?taglist=' + t + '">' + t + '</a>').join(' ') + '</div></td>' +
     '<td>1</td><td>2</td><td>3</td><td>' + escapeHTML(size) + '</td><td>5</td><td class="r00">0</td><td>6</td>' +

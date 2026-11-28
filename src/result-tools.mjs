@@ -49,7 +49,7 @@ function versionDownloadLink(root, detail, origin, fromDetailPage = false) {
   if (!id) return;
   const rowActions = [];
   for (const link of root.querySelectorAll('a[href*="download"]')) {
-    if (link.closest('.epc-versions,.tags') || (!fromDetailPage && link.closest('tr') !== root) ||
+    if (link.closest('.epc-versions,.epc-version-downloads,.tags') || (!fromDetailPage && link.closest('tr') !== root) ||
         (fromDetailPage && [...link.attributes].some(attr => attr.name.startsWith('on')))) continue;
     const url = regularDownloadURL(link, origin, fromDetailPage ? detail.href : link.baseURI);
     if (!url) continue;
@@ -107,6 +107,17 @@ function versionResolution(hits) {
     if (!named && Object.hasOwn(namedResolutionHeights, value)) named = { hit, pixels: namedResolutionHeights[value] };
   }
   return named || { pixels: 0 };
+}
+
+function versionIconSlot(icon, rail) {
+  while (icon && icon.parentElement !== rail) icon = icon.parentElement;
+  return icon;
+}
+
+function versionIcon(app, glyphs, modifier = '') {
+  const stack = app.node('span', null, 'icon_stack epc-version-native-glyph');
+  for (const glyph of glyphs) stack.append(app.node('i', null, 'font_icon torrent_icons icon_torrent_' + glyph + modifier));
+  return stack;
 }
 
 function gridCardActions(app, title) {
@@ -176,7 +187,8 @@ export class VersionGroups {
     let entry = this.controls.get(head.row);
     if (!entry) {
       const root = app.node('div', null, 'epc-versions');
-      const list = app.node('ul', null, 'epc-version-downloads');
+      const list = app.node('span', null, 'epc-version-downloads');
+      list.setAttribute('role', 'list');
       list.setAttribute('aria-label', 'Version downloads');
       const status = app.node('span', null, 'epc-version-download-status');
       status.setAttribute('role', 'status');
@@ -185,7 +197,7 @@ export class VersionGroups {
       const control = app.button('', () => this.toggleGroup(control.dataset.versionKey));
       control.className = 'epc-version-control';
       root.append(list, status, cancel, control);
-      this.controls.set(head.row, entry = { root, list, status, cancel, control });
+      this.controls.set(head.row, entry = { root, list, status, cancel, control, hiddenIcons: [] });
     }
     const { root, control } = entry;
     const titleCell = head.link.closest('td');
@@ -224,54 +236,91 @@ export class VersionGroups {
       const format = parsed.label.replace(/(\d)[PI](?=\d*\b)/g, suffix => suffix.toLowerCase());
       const resolution = hit?.toUpperCase().replace(/(\d)[PI](?=\d*\b)/g, suffix => suffix.toLowerCase());
       const label = [format, size].filter(Boolean).join(' · ');
-      const downloaded = !!row.querySelector('.torrent_icon_container .torrent_icons:is(.snatched,.seeding)');
-      return [{ row, detail, label, resolution, format, pixels, downloaded }];
+      const native = versionDownloadLink(row, detail, origin);
+      const verified = row.querySelector('.torrent_icon_container :is(.icon_torrent_okay,.icon_okay):not(.epc-version-downloads *)');
+      const torrentFont = !!row.querySelector('.torrent_icon_container i.font_icon.torrent_icons:is([class*="icon_torrent_"],.icon_nav_bookmarks):not(.epc-version-downloads *)');
+      return [{ row, detail, label, resolution, format, pixels, native, verified, torrentFont }];
     }).sort((a, b) => b.pixels - a.pixels);
 
-    const head = options.find(option => option.row === group[0].row);
-    const native = options.length > 1 && head ? versionDownloadLink(head.row, head.detail, origin)?.link : undefined;
-    if (entry.native !== native) {
-      entry.native?.removeAttribute('data-ep-inline-download');
-      native?.setAttribute('data-ep-inline-download', '');
-      entry.native = native;
-    }
     const visible = options.length > 1 ? options : [];
-    const signature = JSON.stringify(visible.map(({ row, detail, label, resolution, downloaded }) =>
-      [this.rows.get(row).order, detail.href, label, resolution, downloaded]));
+    const head = visible.find(option => option.row === group[0].row);
+    this.placeOptions(entry, head);
+    const torrentFont = visible.some(option => option.torrentFont);
+    const signature = JSON.stringify([torrentFont, visible.map(({ row, detail, label, resolution, native, verified }) =>
+      [this.rows.get(row).order, detail.href, label, resolution, !!verified, native?.url.href, native?.link.title,
+        ...['target', 'rel', 'download', 'referrerpolicy'].map(attr => native?.link.getAttribute(attr))])]);
     if (entry.signature === signature) return;
     entry.signature = signature;
     const focused = app.doc.activeElement;
-    const focusID = list.contains(focused) ? focused.closest('li').dataset.versionId : undefined;
-    const focusDownload = focused.matches('button');
+    const focusID = list.contains(focused) ? focused.closest('[role=listitem]').dataset.versionId : undefined;
+    const focusDownload = focused.matches('.epc-version-download-action');
     const restoreControl = focused === entry.cancel;
     this.resetDownload(entry);
     entry.buttons = [];
     list.replaceChildren(...visible.map(option => {
-      const { detail, label, resolution, format, downloaded } = option;
-      const item = app.node('li');
+      const { detail, label, resolution, format, native, verified } = option;
+      const item = app.node('span', null, 'epc-version-download-row');
+      item.setAttribute('role', 'listitem');
       item.dataset.versionId = this.rows.get(option.row).order;
-      const name = app.node('a', resolution ? '[' + resolution + ']' : format);
+      const name = app.node('a', resolution ? '[' + resolution + ']' : format, 'epc-version-download-name');
       name.href = detail.href;
       name.title = label;
       name.setAttribute('aria-label', 'Open torrent page for ' + label);
-      const check = app.node('span', downloaded ? '✓' : null, 'epc-version-download-check');
-      check.setAttribute('aria-hidden', 'true');
-      if (downloaded) check.title = 'Previously downloaded';
-      const action = app.button(null, () => void this.downloadVersion(entry, option, action),
-        'Download ' + label + (downloaded ? ' (previously downloaded)' : ''));
+      const check = app.node('span', null, 'epc-version-download-check');
+      if (verified) {
+        check.title = 'Checked by staff';
+        check.setAttribute('role', 'img');
+        check.setAttribute('aria-label', check.title);
+        if (torrentFont && verified.classList.contains('icon_torrent_okay')) check.append(versionIcon(app, ['okay']));
+        else check.append(app.node('span', '✓', 'epc-version-check-fallback'));
+      } else check.setAttribute('aria-hidden', 'true');
+
+      const action = native ? app.node('a') : app.button(null, () => void this.downloadVersion(entry, option, action));
       action.className = 'epc-version-download-action';
-      action.title = action.getAttribute('aria-label');
-      const icon = app.node('span', '↓');
+      action.setAttribute('aria-label', 'Download ' + label);
+      action.title = [action.getAttribute('aria-label'), native?.link.title].filter(Boolean).join(' · ');
+      const icon = torrentFont ? versionIcon(app, ['download', 'leeching'], ' download') : app.node('span', null, 'epc-version-download-fallback');
       icon.setAttribute('aria-hidden', 'true');
       action.append(icon);
+      if (native) {
+        action.href = native.url.href;
+        for (const attr of ['target', 'rel', 'download', 'referrerpolicy']) {
+          if (native.link.hasAttribute(attr)) action.setAttribute(attr, native.link.getAttribute(attr));
+        }
+        action.addEventListener('click', event => {
+          if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          event.preventDefault();
+          this.resetDownload(entry);
+          void this.downloadVersion(entry, option, action);
+        });
+      } else entry.buttons.push(action);
       item.append(name, check, action);
-      entry.buttons.push(action);
       return item;
     }));
     if (focusID || restoreControl) {
       const item = [...list.children].find(item => item.dataset.versionId === focusID);
-      (item?.querySelector(focusDownload ? 'button' : 'a') || control).focus({ preventScroll: true });
+      (item?.querySelector(focusDownload ? '.epc-version-download-action' : '.epc-version-download-name') || control)
+        .focus({ preventScroll: true });
     }
+  }
+  placeOptions(entry, head) {
+    const { list, hiddenIcons, root, status } = entry;
+    const rail = head?.row.querySelector('.torrent_icon_container');
+    const native = head?.native?.link;
+    const verifiedSlot = rail && versionIconSlot(head.verified, rail);
+    const nativeSlot = (rail && versionIconSlot(native, rail)) || native;
+    const nextHidden = [verifiedSlot, nativeSlot].filter(Boolean);
+    for (const icon of hiddenIcons) if (!nextHidden.includes(icon)) icon.removeAttribute('data-ep-inline-download');
+    for (const icon of nextHidden) if (!icon.hasAttribute('data-ep-inline-download')) icon.setAttribute('data-ep-inline-download', '');
+    entry.hiddenIcons = nextHidden;
+    // The list replaces the review/download pair in their native icon rail.
+    // The original nodes stay available to site handlers and are restored on ungrouping.
+    const slot = verifiedSlot || nativeSlot;
+    if (slot) {
+      if (list.nextElementSibling !== slot) slot.before(list);
+    } else if (rail) {
+      if (rail.firstElementChild !== list) rail.prepend(list);
+    } else if (list.parentElement !== root) status.before(list);
   }
   resetDownload(entry, restoreFocus = false) {
     entry.request?.abort();
@@ -284,7 +333,8 @@ export class VersionGroups {
   }
   removeOptions(entry) {
     this.resetDownload(entry);
-    entry.native?.removeAttribute('data-ep-inline-download');
+    for (const icon of entry.hiddenIcons) icon.removeAttribute('data-ep-inline-download');
+    entry.list.remove();
     entry.root.remove();
   }
   async downloadVersion(entry, { row, detail, label }, choice) {

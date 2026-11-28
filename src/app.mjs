@@ -26,7 +26,7 @@ import { coalesceScanRoots, presentationMutation, mutationChangesResults } from 
 const SEARCH_KEY = 'ep.searches';
 const CACHE_STATS_PIN_KEY = 'ep.cacheStatsPinned';
 const DIAGNOSTIC_LIMIT = 3000;
-const OWN = '.epc-root,.epc-thumbnail,.epc-cover-image,.epc-cover-status,.epc-grid-gif-poster,.epc-grid-gif-playback,.epc-media-retry,.epc-engine,.epc-versions,.epc-version-columns,.epc-grid-card-actions,#nseOuter,#nseFloatyBoi';
+const OWN = '.epc-root,.epc-thumbnail,.epc-cover-image,.epc-cover-status,.epc-grid-gif-poster,.epc-grid-gif-playback,.epc-media-retry,.epc-engine,.epc-versions,.epc-version-downloads,.epc-version-columns,.epc-grid-card-actions,#nseOuter,#nseFloatyBoi';
 const hiddenMedia = '.hidden:not(.epc-revealed),[hidden],.epc-filter-hidden,.epc-version-hidden,[data-ep-detail-original-hidden]';
 const detailGalleryRoot = '.epc-detail-preview-images,.epc-detail-spoiler-gallery';
 const galleryImageSelector = `:is(${detailGalleryRoot}) img`;
