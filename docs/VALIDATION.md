@@ -1,5 +1,7 @@
 # Validation
 
+Version 2.16.21 passes 482 automated checks. Grouped List and Grid results offer inline downloads from highest to lowest resolution. Local Chromium showed the inline rows in desktop List and in Grid at 360 CSS pixels. Selecting the 2160p icon used its original download link. Automated checks cover mixed resolution labels, backfill, filtering, and cancellation when a version needs a detail-page lookup.
+
 Version 2.16.19 passes 483 automated checks. The grouped download picker tests cover descending resolution order, ties, unknown resolutions, and versions added by backfill. At 360 CSS pixels in local Chromium, the picker displayed 4K, 1080p, and 720p in order, showed the downloaded check beside 1080p, and used the 4K row’s original download link when selected.
 
 Version 2.16.15 passes 481 automated checks. Local Chrome fixtures verified inline version choices, one-click downloads and expansion in desktop List and in Grid at 393 CSS pixels. The native and reformatted detail fixtures both saved highlights from **Highlight tags**. The phone fixture retained an existing Disliked assignment while saving a separate Hated tag.

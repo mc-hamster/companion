@@ -579,7 +579,7 @@ test('List column choices use heading identity, keep sorting accessible and appl
   } finally { f.close(); }
 });
 
-test('the existing Download link on a grouped result opens the picker in List and Grid', async () => {
+test('grouped versions show inline download actions in descending resolution order in List and Grid', async () => {
   const path = id => '/torrents.php?action=download&id=' + id + '&authkey=fixture';
   const rows = rowHTML(1, { title: 'Mountain Walk [720p]', size: '800 MiB', downloadHref: path(101) + '&usetoken=0' }) +
     rowHTML(2, { title: 'Mountain Walk [1080p H.264]', size: '1.4 GiB', downloadHref: path(2), extra: 'snatched' }) +
@@ -593,13 +593,10 @@ test('the existing Download link on a grouped result opens the picker in List an
     const versions = row(1).querySelector('.epc-versions');
     const control = versions.querySelector('.epc-version-control');
     const native = row(1).querySelector('.fixture-download');
-    const picker = () => f.doc.querySelector('.epc-version-picker[open]');
-    assert.equal(versions.textContent, 'Show version details', 'no inline versions or duplicate download action');
-    assert.deepEqual([...versions.querySelectorAll('button')], [control], 'no extra Download button');
+    const choices = () => [...versions.querySelectorAll('.epc-version-download-action')];
     assert.equal(control.textContent, 'Show version details');
-    assert.equal(native.getAttribute('aria-haspopup'), 'dialog');
+    assert.equal(f.win.getComputedStyle(native).display, 'none');
     assert.equal(new URL(native.href).search, new URL(path(101) + '&usetoken=0', native.baseURI).search);
-    assert.equal(f.win.getComputedStyle(versions).display, 'flow-root');
     assert.equal(control.getAttribute('aria-expanded'), 'false');
     assert.equal(row(2).classList.contains('epc-version-hidden'), true);
     const clicked = [];
@@ -607,26 +604,20 @@ test('the existing Download link on a grouped result opens the picker in List an
       event.preventDefault(); clicked.push(id);
     });
     row(4).querySelector('.fixture-download').click();
-    assert.equal(picker(), null, 'a single version still downloads directly');
-    const icon = f.doc.createElement('span'); icon.className = 'icon download'; native.replaceChildren(icon);
-    const captured = [];
-    f.doc.addEventListener('click', event => { if (event.target === icon) captured.push(event.target); }, true);
-    icon.click();
-    assert.deepEqual(clicked, [4], 'opening the picker does not download anything');
-    assert.equal(captured.length, 0, 'the picker handles the blue icon before the site’s document handlers');
-    const choices = [...picker().querySelectorAll('li button')];
-    assert.deepEqual(choices.map(button => button.getAttribute('aria-label')), [
+    assert.deepEqual(clicked, [4], 'a single version still downloads directly');
+    assert.deepEqual(choices().map(button => button.getAttribute('aria-label')), [
       'Download 4K', 'Download 1080p · H.264 · 1.4 GiB (previously downloaded)',
       'Download 1920×1080', 'Download 720p · 800 MiB', 'Download AV1'
     ]);
-    assert.deepEqual([...picker().querySelectorAll('.epc-version-picker-name strong')].map(label => label.textContent),
-      ['[4K]', '[1080p]', '[1920×1080]', '[720p]']);
-    assert.equal(picker().querySelectorAll('.epc-version-picker-check:not(:empty)').length, 1);
-    assert.equal(picker().querySelectorAll('.epc-version-picker-download[aria-hidden=true]').length, choices.length);
-    picker().querySelectorAll('li button')[1].click();
-    assert.deepEqual(clicked, [4, 2], 'choosing a version activates its original download link');
-    assert.equal(picker(), null);
-    assert.equal(f.doc.activeElement, native);
+    assert.deepEqual([...versions.querySelectorAll('li a')].map(label => label.textContent),
+      ['[4K]', '[1080p]', '[1920×1080]', '[720p]', 'AV1']);
+    assert.equal(new URL(versions.querySelector('li a').href).search, '?id=3');
+    assert.equal(versions.querySelectorAll('.epc-version-download-check:not(:empty)').length, 1);
+    choices()[1].focus();
+    choices()[1].querySelector('[aria-hidden=true]').click();
+    assert.deepEqual(clicked, [4, 2], 'the inline download icon activates its original download link');
+    assert.equal(f.doc.querySelector('dialog[open]'), null);
+    assert.equal(f.doc.activeElement, choices()[1]);
     assert.equal(row(2).classList.contains('epc-version-hidden'), true);
     control.click();
     assert.equal(row(2).classList.contains('epc-version-hidden'), false);
@@ -635,14 +626,9 @@ test('the existing Download link on a grouped result opens the picker in List an
     assert.equal(control.getAttribute('aria-expanded'), 'false');
     assert.equal(row(2).classList.contains('epc-version-hidden'), true);
     assert.equal(row(1).querySelector('.fixture-download'), native);
-    native.click();
-    assert.deepEqual(clicked, [4, 2], 'the original download link on the representative opens the same picker');
-    picker().dispatchEvent(new f.win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
-    assert.equal(picker(), null);
-    assert.equal(f.doc.activeElement, native);
-    native.click();
-    picker().querySelector('li button[aria-label="Download 720p · 800 MiB"]').click();
-    assert.deepEqual(clicked, [4, 2, 1], 'the representative can be downloaded without reopening the picker');
+    choices()[3].click();
+    assert.deepEqual(clicked, [4, 2, 1], 'the representative downloads directly in Grid');
+    assert.equal(f.doc.querySelector('dialog[open]'), null);
     control.click();
     assert.equal(control.getAttribute('aria-expanded'), 'true');
     assert.equal(row(2).classList.contains('epc-version-hidden'), false);
@@ -657,42 +643,10 @@ test('the existing Download link on a grouped result opens the picker in List an
     groupVersions.checked = false;
     groupVersions.dispatchEvent(new f.win.Event('change', { bubbles: true }));
     await until(() => !control.isConnected);
-    assert.equal(native.hasAttribute('aria-haspopup'), false);
+    assert.notEqual(f.win.getComputedStyle(native).display, 'none');
     native.click();
     assert.deepEqual(clicked, [4, 2, 1, 1], 'turning off grouping restores the original action');
     assert.equal(f.errors.length, 0, f.errors.join('\n'));
-  } finally { f.close(); }
-});
-
-test('download picker dismisses on Cancel or backdrop clicks, not on a click or drag starting inside', async () => {
-  const f = await setup({},
-    rowHTML(1, { title: 'Mountain Walk [720p]', downloadHref: '/torrents.php?action=download&id=1' }) +
-    rowHTML(2, { title: 'Mountain Walk [1080p]' }));
-  try {
-    const trigger = f.doc.querySelector('.fixture-download');
-    const picker = () => f.doc.querySelector('.epc-version-picker[open]');
-    let downloads = 0;
-    trigger.addEventListener('click', event => { event.preventDefault(); downloads++; });
-    const open = () => {
-      trigger.click();
-      const dialog = picker();
-      dialog.getBoundingClientRect = () => ({ left: 20, right: 300, top: 20, bottom: 200 });
-      return dialog;
-    };
-    const pointer = (target, type, x, y) => target.dispatchEvent(
-      new f.win.MouseEvent(type, { bubbles: true, cancelable: true, clientX: x, clientY: y }));
-    const dialog = open();
-    pointer(dialog, 'pointerdown', 30, 30); pointer(dialog, 'click', 30, 30);
-    assert.equal(picker(), dialog);
-    pointer(dialog.querySelector('h2'), 'pointerdown', 30, 30); pointer(dialog, 'click', 5, 5);
-    assert.equal(picker(), dialog, 'dragging from within the dialog does not dismiss it');
-    pointer(dialog, 'pointerdown', 5, 5); pointer(dialog, 'click', 5, 5);
-    assert.equal(picker(), null);
-    assert.equal(f.doc.activeElement, trigger);
-    open().querySelector(':scope > button').click();
-    assert.equal(picker(), null);
-    assert.equal(f.doc.activeElement, trigger);
-    assert.equal(downloads, 0);
   } finally { f.close(); }
 });
 
@@ -708,45 +662,56 @@ test('selecting a version without a results download reads only its detail page 
     fetch: (url, options) => new Promise(resolve => requests.push({ url, options, resolve }))
   });
   try {
-    const native = f.doc.querySelector('.fixture-download');
     const click = f.win.HTMLAnchorElement.prototype.click;
     f.win.HTMLAnchorElement.prototype.click = function () {
       if (new URL(this.href).searchParams.get('action') === 'download') activated.push(this.href);
       else click.call(this);
     };
-    const show = () => click.call(native);
-    const picker = () => f.doc.querySelector('.epc-version-picker[open]');
-    const choose = () => picker().querySelector('li button[aria-label="Download 1080p"]').click();
-    show();
-    assert.equal(requests.length, 0, 'opening the picker makes no requests');
-    choose();
+    const versions = f.doc.querySelector('.epc-versions');
+    const button = versions.querySelector('button[aria-label="Download 1080p"]');
+    const status = versions.querySelector('[role=status]');
+    const cancel = versions.querySelector('button[hidden]');
+    assert.equal(requests.length, 0, 'rendering the inline choices makes no requests');
+    button.click();
     assert.equal(requests.length, 1);
     assert.equal(new URL(requests[0].url).search, '?id=2');
     assert.equal(requests[0].options.redirect, 'error');
     assert.equal(requests[0].options.credentials, 'same-origin');
     const plain = '<a href="?action=download&amp;id=2&amp;authkey=fixture">Download</a>';
     requests[0].resolve(response(requests[0].url, plain));
-    await until(() => !picker());
+    await until(() => activated.length === 1);
     assert.deepEqual(activated.map(url => new URL(url).search), ['?action=download&id=2&authkey=fixture']);
 
-    show(); choose();
+    button.click();
     requests[1].resolve(response(requests[1].url,
       '<a href="?action=download&amp;id=2&amp;usetoken=1">Token</a>' +
       '<a href="?action=download&amp;id=1">Wrong version</a>' +
       '<a href="https://elsewhere.test/torrents.php?action=download&amp;id=2">Wrong site</a>' +
       '<a href="?action=download&amp;id=2" onclick="return false">Custom site action</a>'));
-    const fallback = picker().querySelector('a');
-    await until(() => !fallback.hidden);
-    assert.equal(new URL(fallback.href).search, '?id=2');
+    await until(() => status.textContent.includes('Direct download unavailable'));
+    assert.equal(new URL(versions.querySelector('li a').href).search, '?id=2');
     assert.equal(activated.length, 1);
 
-    choose();
-    picker().querySelector(':scope > button').click();
+    button.focus();
+    button.click();
+    assert.equal(f.doc.activeElement, cancel);
+    cancel.click();
+    assert.equal(f.doc.activeElement, button);
     assert.equal(requests[2].options.signal.aborted, true);
     requests[2].resolve(response(requests[2].url, plain));
     await settle();
-    assert.equal(picker(), null);
+    assert.equal(status.textContent, '');
     assert.equal(activated.length, 1, 'a cancelled lookup cannot start a download');
+
+    button.click();
+    const groupVersions = f.doc.querySelector('[data-setting=groupVersions]');
+    groupVersions.checked = false;
+    groupVersions.dispatchEvent(new f.win.Event('change', { bubbles: true }));
+    await until(() => !versions.isConnected);
+    assert.equal(requests[3].options.signal.aborted, true);
+    requests[3].resolve(response(requests[3].url, plain));
+    await settle();
+    assert.equal(activated.length, 1, 'removing a group cancels its lookup');
     assert.equal(f.errors.length, 0, f.errors.join('\n'));
   } finally { f.close(); }
 });
@@ -1211,7 +1176,8 @@ test('version grouping respects live filtering and restores archived Hard Pass v
   const f = await setup({ nseTaglist: 'blocked', nseHardPassEnabled: true, nseHardPassTaglist: 'hard', nseRemoveHardPassResults: true }, rows);
   try {
     let button = f.doc.querySelector('.epc-version-control');
-    assert.deepEqual([...button.closest('.epc-versions').querySelectorAll('button')], [button], 'no new Download control even when the native link is absent');
+    assert.deepEqual([...button.closest('.epc-versions').querySelectorAll('li a')].map(link => link.textContent),
+      ['[1080p]', '[480p]']);
     const optionIDs = () => [button.closest('tr'), ...button.getAttribute('aria-controls').split(' ').map(id => f.doc.getElementById(id))]
       .map(row => row.dataset.fixtureId);
     assert.equal(button.closest('tr').dataset.fixtureId, '2'); assert.deepEqual(optionIDs(), ['2', '4']);
@@ -1247,10 +1213,8 @@ test('backfilled variants join the same expanded group with previews and tag hig
     assert.equal(f.doc.querySelectorAll('tr.torrent').length, 3);
     assert.equal(button.textContent, 'Hide version details'); assert.equal(f.doc.activeElement, button);
     assert.equal(button.getAttribute('aria-controls').split(' ').length, 2);
-    f.doc.querySelector('[data-fixture-id="1"] .fixture-download').click();
-    assert.deepEqual([...f.doc.querySelectorAll('.epc-version-picker-name strong')].map(label => label.textContent),
+    assert.deepEqual([...f.doc.querySelectorAll('.epc-version-downloads li a')].map(label => label.textContent),
       ['[2160p]', '[1080p]', '[720p]']);
-    f.doc.querySelector('.epc-version-picker > button').click();
     const third = f.doc.querySelector('[data-fixture-id="3"]');
     assert.ok(third.querySelector('.nseToggleIcon')); assert.equal(third.querySelector('.tags a').dataset.epTagTone, 'favorite');
     assert.ok(third.querySelector('a[data-ep-backfill-preview]'));

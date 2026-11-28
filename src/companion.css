@@ -517,21 +517,22 @@ tr[isnsehidden="1"] .nseToggleIcon:before,.nseToggleIcon.nseIndividuallyBlacklis
 #content .epc-version-control[aria-expanded=true]:before{content:"▾"}
 #content .epc-version-control:hover{background:#7a8ba720}
 #content .epc-version-control:focus-visible{outline:2px solid #4289dd;outline-offset:2px}
-.epc-version-picker{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:16px;background:var(--epc-bg);border:1px solid var(--epc-line);border-radius:var(--epc-radius);box-shadow:var(--epc-shadow);overflow:auto;overflow-wrap:anywhere}
-.epc-version-picker::backdrop{background:#1017239c}
-.epc-version-picker h2{font:700 16px/1.4 system-ui,sans-serif;color:inherit;margin:0}
-.epc-version-picker ul{display:grid;gap:5px;list-style:none;padding:0;margin:12px 0}
-.epc-version-picker li{padding:0;margin:0}
-.epc-version-picker li button{display:grid;grid-template-columns:minmax(0,1fr) 20px 20px;align-items:center;gap:10px;width:100%;min-height:44px;margin:0;padding:5px 10px;text-align:start}
-.epc-version-picker-name{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
-.epc-version-picker-name strong,.epc-version-picker-download{color:var(--epc-accent)}
-.epc-version-picker-name span{font-size:12px}
-.epc-version-picker-check,.epc-version-picker-download{display:grid;place-items:center;width:20px;height:20px;font-weight:750;line-height:1}
-.epc-version-picker-check:not(:empty){border-radius:50%;background:#287643;color:#fff}
-.epc-version-picker-download{font-size:20px;line-height:16px}
-.epc-version-picker-download::after{content:"";width:14px;height:5px;border:2px solid currentColor;border-top:0;border-radius:0 0 3px 3px}
-.epc-version-picker-status:empty{display:none}
-.epc-version-picker>a:not([hidden]){display:block;margin:8px 0 12px}
+#content [data-ep-inline-download]{display:none!important}
+#content .epc-version-downloads{display:grid;width:max-content;max-width:100%;gap:2px;margin:0;padding:0;list-style:none}
+#content .epc-version-downloads:empty{display:none}
+#content .epc-version-downloads li{display:grid;grid-template-columns:minmax(0,1fr) 18px 28px;align-items:center;gap:5px;margin:0;padding:0}
+#content .epc-version-downloads li a{font-weight:700;text-align:end}
+#content .epc-version-download-check{display:grid;place-items:center;width:18px;height:18px;font-weight:750;line-height:1}
+#content .epc-version-download-check:not(:empty){border-radius:50%;background:#287643;color:#fff}
+#content .epc-version-download-action{display:grid;place-items:center;width:28px;min-height:26px;margin:0;padding:0;border:0;border-radius:4px;background:transparent;color:var(--epc-accent,#2756a4);cursor:pointer}
+#content .epc-version-download-action:hover{background:#7a8ba720}
+#content .epc-version-download-action:focus-visible{outline:2px solid #4289dd;outline-offset:2px}
+#content .epc-version-download-action:disabled{opacity:.5;cursor:default}
+#content .epc-version-download-action span{display:grid;justify-items:center;font:bold 18px/14px system-ui,sans-serif}
+#content .epc-version-download-action span::after{content:"";width:12px;height:4px;border:2px solid currentColor;border-top:0;border-radius:0 0 3px 3px}
+#content .epc-version-download-status{display:block}
+#content .epc-version-download-status:empty{display:none}
+@media(pointer:coarse){#content .epc-version-downloads li{grid-template-columns:minmax(0,1fr) 18px 44px}#content .epc-version-download-action{width:44px;min-height:44px}}
 #content a[data-ep-tag-tone]:not([data-ep-tag-tone=""],.nseHiddenTag,.nseHardPassTag){
   background:var(--epc-tag-background);color:var(--epc-tag-foreground)!important;
   box-sizing:border-box;padding-inline:.45em;border-radius:999px;

@@ -119,7 +119,7 @@ test('[FLT-08] revealing a filtered version leaves unfiltered versions grouped a
     const second=f.doc.querySelector('[data-fixture-id="2"]');second.classList.add('hidden');second.setAttribute('isNSEHidden','1');f.app.syncGridFilters();
     assert.equal(f.doc.querySelector('.epc-version-control').getAttribute('aria-expanded'),'false');
     f.app.toggleFiltered.click();assert.equal(second.classList.contains('epc-version-hidden'),false);
-    assert.equal(f.doc.querySelectorAll('.epc-version-hidden').length,1);assert.equal(f.doc.querySelector('.epc-versions').textContent,'Show version details');
+    assert.equal(f.doc.querySelectorAll('.epc-version-hidden').length,1);assert.equal(f.doc.querySelector('.epc-version-control').textContent,'Show version details');
     f.doc.querySelector('.epc-version-control').click();f.app.toggleFiltered.click();
     assert.equal(f.doc.querySelector('.epc-version-control').getAttribute('aria-expanded'),'true');
     assert.equal(second.classList.contains('hidden'),true);assert.equal(second.classList.contains('epc-revealed'),false);
