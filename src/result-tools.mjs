@@ -27,18 +27,38 @@ export function resultTitleLink(row) {
   });
 }
 
-function versionDownloadLink(row, detail, origin) {
-  const id = detail.searchParams.get('id');
-  if (detail.origin !== origin || detail.pathname !== '/torrents.php' || !/^[1-9]\d{0,14}$/.test(id || '')) return;
-  return [...row.querySelectorAll('a[href*="action=download"]:not(.epc-version-download)')].find(link => {
-    try {
-      const url = new URL(link.href);
-      const actions = url.searchParams.getAll('action'), ids = url.searchParams.getAll('id');
-      return url.origin === origin && url.pathname === detail.pathname && !url.username && !url.password &&
-        actions.length === 1 && actions[0] === 'download' && ids.length === 1 && ids[0] === id &&
-        !url.searchParams.has('usetoken');
-    } catch { return false; }
-  });
+function versionDetailID(detail, origin) {
+  const ids = detail.searchParams.getAll('id');
+  if (detail.origin === origin && detail.pathname === '/torrents.php' && !detail.username && !detail.password &&
+      !detail.searchParams.has('action') && ids.length === 1 && /^[1-9]\d{0,14}$/.test(ids[0])) return ids[0];
+}
+
+function regularDownloadURL(link, origin, base = link.baseURI) {
+  try {
+    const url = new URL(link.getAttribute('href'), base);
+    const actions = url.searchParams.getAll('action'), ids = url.searchParams.getAll('id');
+    const tokens = [...url.searchParams].filter(([key]) => key.toLowerCase() === 'usetoken');
+    if (url.origin === origin && url.pathname === '/torrents.php' && !url.username && !url.password &&
+        actions.length === 1 && actions[0] === 'download' && ids.length === 1 && /^[1-9]\d{0,14}$/.test(ids[0]) &&
+        (!tokens.length || tokens.length === 1 && tokens[0][1] === '0')) return url;
+  } catch {}
+}
+
+function versionDownloadLink(root, detail, origin, fromDetailPage = false) {
+  const id = versionDetailID(detail, origin);
+  if (!id) return;
+  const rowActions = [];
+  for (const link of root.querySelectorAll('a[href*="download"]')) {
+    if (link.closest('.epc-versions,.tags') || (!fromDetailPage && link.closest('tr') !== root) ||
+        (fromDetailPage && [...link.attributes].some(attr => attr.name.startsWith('on')))) continue;
+    const url = regularDownloadURL(link, origin, fromDetailPage ? detail.href : link.baseURI);
+    if (!url) continue;
+    if (url.searchParams.get('id') === id) return { link, url };
+    if (!fromDetailPage) rowActions.push({ link, url });
+  }
+  // Browse rows own their native actions even when the detail and download
+  // IDs differ. Don't guess when a row offers more than one regular action.
+  if (rowActions.length === 1) return rowActions[0];
 }
 
 export function parseVersionTitle(value) {
@@ -92,6 +112,7 @@ export class VersionGroups {
     this.tables = new WeakMap(); this.nextTable = 0; this.nextRow = 0; this.collapsed = 0; this.groups = new Map();
     this.expanded = { list: new Set(), grid: new Set() };
     this.layouts = new Map(); this.candidates = new Map();
+    app.on(app.win, 'click', event => this.interceptDownload(event), true);
   }
   captureOrder(rows = this.app.doc.querySelectorAll('tr.torrent')) {
     for (const row of rows) if (row.matches('tr.torrent') && !this.rows.has(row)) {
@@ -139,12 +160,10 @@ export class VersionGroups {
     let entry = this.controls.get(head.row);
     if (!entry) {
       const root = app.node('div', null, 'epc-versions');
-      const list = app.node('ul', null, 'epc-version-list');
-      list.setAttribute('aria-label', 'Versions');
       const control = app.button('', () => this.toggleGroup(control.dataset.versionKey));
       control.className = 'epc-version-control';
-      root.append(list, control);
-      this.controls.set(head.row, entry = { root, list, control });
+      root.append(control);
+      this.controls.set(head.row, entry = { root, control });
     }
     const { root, control } = entry;
     const titleCell = head.link.closest('td');
@@ -169,8 +188,6 @@ export class VersionGroups {
   }
   renderOptions(entry, group) {
     const { app } = this;
-    const { list, control } = entry;
-    const origin = app.win.location.origin;
     const options = group.map(({ row, parsed, link }) => {
       const detail = new URL(link.href);
       const titleCell = link.closest('td');
@@ -180,37 +197,151 @@ export class VersionGroups {
         if (/^\d+(?:[.,]\d+)*\s*(?:[kmgt]i?b|b|bytes?)$/i.test(text)) { size = text; break; }
       }
       const format = parsed.label.replace(/(\d)[PI](?=\d*\b)/g, suffix => suffix.toLowerCase());
-      return { row, detail, label: size ? format + ' · ' + size : format, title: link.textContent.trim(),
-        download: versionDownloadLink(row, detail, origin) };
+      return { row, detail, label: size ? format + ' · ' + size : format, title: link.textContent.trim() };
     });
-    const signature = JSON.stringify(options.map(({ detail, label, title, download }) => [detail.href, label, title, download?.href]));
-    if (entry.signature === signature) return;
-    entry.signature = signature;
-    const focus = list.contains(app.doc.activeElement) && app.doc.activeElement.href;
-    list.replaceChildren(...options.map(({ row, detail, label, title, download }) => {
-      const item = app.node('li');
-      const link = app.node('a', label);
-      link.href = detail.href; link.title = title;
-      item.append(link);
-      if (download) {
-        const action = app.node('a', 'Download', 'epc-version-download');
-        action.href = download.href;
-        action.setAttribute('aria-label', 'Download ' + label + ' — ' + title);
-        for (const attr of ['target', 'rel', 'download', 'referrerpolicy']) {
-          if (download.hasAttribute(attr)) action.setAttribute(attr, download.getAttribute(attr));
-        }
-        action.addEventListener('click', event => {
-          if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-          event.preventDefault();
-          const native = row.isConnected && versionDownloadLink(row, detail, origin);
-          if (native) native.click();
-          else app.toast('Open the version’s torrent page to download it.');
-        });
-        item.append(action);
+    const first = options[0];
+    const origin = app.win.location.origin;
+    const pickerOptions = options.filter(({ detail }) => versionDetailID(detail, origin));
+    const native = pickerOptions.length > 1 ? versionDownloadLink(first.row, first.detail, origin)?.link : undefined;
+    const signature = JSON.stringify(options.map(({ detail, label, title }) => [detail.href, label, title]));
+    if (this.downloadPicker?.entry === entry && (entry.native !== native || entry.signature !== signature ||
+        pickerOptions.some((option, i) => option.row !== entry.pickerOptions[i]?.row))) this.closeDownloadPicker();
+    if (entry.native !== native) {
+      this.releaseNativeDownload(entry);
+      if (native) {
+        entry.native = native;
+        entry.nativeHasPopup = native.getAttribute('aria-haspopup');
+        native.setAttribute('aria-haspopup', 'dialog');
       }
-      return item;
-    }));
-    if (focus) ([...list.querySelectorAll('a')].find(link => link.href === focus) || control).focus({ preventScroll: true });
+    }
+    entry.pickerOptions = pickerOptions;
+    entry.signature = signature;
+  }
+  interceptDownload(event) {
+    if (!this.controls.size || event.defaultPrevented || event.button !== 0 ||
+        event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const link = event.target?.closest?.('a[href*="download"]');
+    if (!link || this.forwardingDownload === link || link.closest('.tags,.epc-versions')) return;
+    const row = link.closest('tr.torrent'), entry = this.controls.get(row);
+    if (!entry?.root.isConnected || entry.pickerOptions.length < 2 || link.closest('tr') !== row ||
+        !regularDownloadURL(link, this.app.win.location.origin)) return;
+    // Handle the real link at click time, before site handlers on the row or
+    // document, including clicks on the icon nested inside the link.
+    event.preventDefault(); event.stopImmediatePropagation();
+    this.openDownloadPicker(entry, link);
+  }
+  releaseNativeDownload(entry) {
+    if (!entry.native) return;
+    if (entry.nativeHasPopup === null) entry.native.removeAttribute('aria-haspopup');
+    else entry.native.setAttribute('aria-haspopup', entry.nativeHasPopup);
+    entry.native = undefined;
+  }
+  openDownloadPicker(entry, trigger) {
+    if (this.downloadPicker || !entry.root.isConnected) return;
+    const { app } = this;
+    const dialog = app.node('dialog', null, 'epc-root epc-version-picker');
+    const heading = app.node('h2', 'Choose a version to download');
+    heading.id = 'epc-version-picker-title'; heading.tabIndex = -1;
+    dialog.setAttribute('aria-labelledby', heading.id);
+    const status = app.node('p', null, 'epc-version-picker-status'); status.setAttribute('role', 'status');
+    const fallback = app.node('a', 'Open torrent page'); fallback.hidden = true;
+    const list = app.node('ul');
+    const buttons = entry.pickerOptions.map(option => {
+      const item = app.node('li');
+      const choice = app.button(option.label, () => void this.downloadVersion(picker, option, choice), 'Download ' + option.label);
+      choice.title = option.title;
+      item.append(choice); list.append(item);
+      return choice;
+    });
+    const close = app.button('Cancel', () => this.closeDownloadPicker());
+    dialog.append(heading, list, status, fallback, close);
+    const picker = this.downloadPicker = { dialog, entry, status, fallback, buttons, trigger };
+    const cancel = event => { event.preventDefault(); this.closeDownloadPicker(); };
+    dialog.addEventListener('cancel', cancel);
+    dialog.addEventListener('keydown', event => { if (event.key === 'Escape') cancel(event); });
+    // Native dialogs retarget backdrop clicks to the dialog itself.
+    const onBackdrop = event => {
+      if (event.target !== dialog || event.button !== 0) return false;
+      const { left, right, top, bottom } = dialog.getBoundingClientRect();
+      return event.clientX < left || event.clientX >= right || event.clientY < top || event.clientY >= bottom;
+    };
+    let pressedBackdrop = false;
+    dialog.addEventListener('pointerdown', event => { pressedBackdrop = onBackdrop(event); });
+    dialog.addEventListener('pointercancel', () => { pressedBackdrop = false; });
+    dialog.addEventListener('click', event => {
+      const dismiss = pressedBackdrop && onBackdrop(event);
+      pressedBackdrop = false;
+      if (dismiss) cancel(event);
+    });
+    fallback.addEventListener('click', () => this.closeDownloadPicker());
+    applyWorkspaceTheme(app, [dialog]);
+    app.doc.body.append(dialog);
+    if (dialog.showModal) dialog.showModal(); else dialog.open = true;
+    heading.focus({ preventScroll: true });
+  }
+  closeDownloadPicker(restoreFocus = true) {
+    const picker = this.downloadPicker;
+    if (!picker) return;
+    this.downloadPicker = null;
+    picker.request?.abort();
+    if (picker.dialog.close) picker.dialog.close();
+    picker.dialog.remove();
+    if (restoreFocus && picker.trigger.isConnected) picker.trigger.focus({ preventScroll: true });
+  }
+  async downloadVersion(picker, { row, detail, label }, choice) {
+    const { app } = this, origin = app.win.location.origin;
+    if (this.downloadPicker !== picker || picker.request || !row.isConnected) return;
+    const clicked = picker.trigger.closest('tr.torrent') === row && picker.trigger.isConnected &&
+      regularDownloadURL(picker.trigger, origin);
+    const native = clicked ? { link: picker.trigger } : versionDownloadLink(row, detail, origin);
+    if (native) {
+      this.closeDownloadPicker();
+      this.forwardingDownload = native.link;
+      try { native.link.click(); }
+      finally { this.forwardingDownload = null; }
+      return;
+    }
+    // Some result rows have no download action. Read only the selected detail
+    // page, and use its plain download link without running any of its markup.
+    const request = picker.request = new app.win.AbortController();
+    const id = versionDetailID(detail, origin);
+    const page = new URL('/torrents.php?id=' + id, origin);
+    picker.fallback.hidden = true;
+    picker.status.textContent = 'Finding the download for ' + label + '…';
+    for (const button of picker.buttons) button.disabled = true;
+    let download;
+    try {
+      const fetchPage = app.options?.fetch || app.win.fetch?.bind(app.win);
+      const response = await fetchPage?.(page.href, { credentials: 'same-origin', redirect: 'error', signal: request.signal });
+      if (response?.ok && !response.redirected &&
+          (!response.url || versionDetailID(new URL(response.url), origin) === id) &&
+          /^text\/html\b/i.test(response.headers?.get('content-type') || '')) {
+        const html = await response.text();
+        if (!request.signal.aborted && html.length <= 8 * 1024 * 1024) {
+          const template = app.doc.createElement('template');
+          template.innerHTML = html;
+          const content = template.content.querySelector('#content');
+          if (content && !template.content.querySelector('input[type=password]')) {
+            download = versionDownloadLink(content, page, origin, true);
+          }
+        }
+      }
+    } catch {}
+    if (this.downloadPicker !== picker || request.signal.aborted) return;
+    picker.request = null;
+    if (download && row.isConnected) {
+      const action = app.node('a'); action.href = download.url.href;
+      for (const attr of ['rel', 'download', 'referrerpolicy']) {
+        if (download.link.hasAttribute(attr)) action.setAttribute(attr, download.link.getAttribute(attr));
+      }
+      this.closeDownloadPicker();
+      action.click();
+      return;
+    }
+    picker.status.textContent = 'Direct download isn’t available here for ' + label + '.';
+    picker.fallback.href = detail.href; picker.fallback.hidden = false;
+    for (const button of picker.buttons) button.disabled = false;
+    if (!picker.dialog.contains(app.doc.activeElement) || app.doc.activeElement === choice) picker.fallback.focus({ preventScroll: true });
   }
   setGroupOpen(group, control, open) {
     const caption = open ? 'Hide version details' : 'Show version details';
@@ -242,8 +373,10 @@ export class VersionGroups {
       if (marker.isConnected) marker.before(row);
       marker.remove(); this.moves.delete(row);
     }
-    for (const [row, { root }] of this.controls) if (!representatives.has(row)) {
-      root.remove(); this.controls.delete(row);
+    for (const [row, entry] of this.controls) if (!representatives.has(row)) {
+      if (this.downloadPicker?.entry === entry) this.closeDownloadPicker(false);
+      this.releaseNativeDownload(entry);
+      entry.root.remove(); this.controls.delete(row);
     }
     for (const [row] of this.rows) {
       if (!members.has(row)) {
@@ -313,6 +446,7 @@ export class VersionGroups {
     for (const [table] of this.layouts) if (!table.isConnected && (table === root || root.contains(table))) this.releaseLayout(table);
   }
   clear() {
+    this.closeDownloadPicker(false);
     for (const [table] of this.layouts) this.releaseLayout(table);
     for (const [row, marker] of this.moves) {
       if (row.isConnected && marker.isConnected) marker.before(row);
@@ -325,7 +459,10 @@ export class VersionGroups {
       if (!entry.originalID && /^epc-version-row-/.test(row.id)) row.removeAttribute('id');
       if (!row.isConnected && !this.app.detachedFilterRows.has(row)) this.rows.delete(row);
     }
-    for (const { root } of this.controls.values()) root.remove();
+    for (const entry of this.controls.values()) {
+      this.releaseNativeDownload(entry);
+      entry.root.remove();
+    }
     this.controls.clear(); this.groups.clear(); this.candidates.clear(); this.collapsed = 0;
   }
   dispose() { this.clear(); this.rows.clear(); }

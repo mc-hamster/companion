@@ -512,18 +512,19 @@ tr[isnsehidden="1"] .nseToggleIcon:before,.nseToggleIcon.nseIndividuallyBlacklis
 #content tr.epc-version-hidden{display:none!important}
 #content tr.epc-version-member>td:nth-child(2){border-inline-start:2px solid #7a8ba780}
 #content .epc-versions{display:flow-root;margin:5px 0;font:12px/1.45 system-ui,sans-serif;overflow-wrap:anywhere}
-#content .epc-version-list{width:fit-content;max-width:100%;padding:0;margin:0;list-style:none}
-#content .epc-result-grid .epc-version-list{width:100%}
-#content .epc-version-list>li{
-  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:2px 14px;
-  padding:3px 0;margin:0;border-block-end:1px solid #7a8ba745
-}
-#content .epc-version-download{font-weight:650;white-space:nowrap}
 #content .epc-version-control{display:inline-block;margin:5px 0 0;padding:2px 7px;border:1px solid #7a8ba780;border-radius:4px;background:transparent;color:inherit;font:11px/1.6 system-ui,sans-serif;cursor:pointer;vertical-align:middle}
 #content .epc-version-control:before{content:"▸";margin-inline-end:4px}
 #content .epc-version-control[aria-expanded=true]:before{content:"▾"}
 #content .epc-version-control:hover{background:#7a8ba720}
 #content .epc-version-control:focus-visible{outline:2px solid #4289dd;outline-offset:2px}
+.epc-version-picker{width:min(380px,calc(100vw - 24px));max-height:calc(100dvh - 24px);margin:auto;padding:16px;background:var(--epc-bg);border:1px solid var(--epc-line);border-radius:var(--epc-radius);box-shadow:var(--epc-shadow);overflow:auto;overflow-wrap:anywhere}
+.epc-version-picker::backdrop{background:#1017239c}
+.epc-version-picker h2{font:700 16px/1.4 system-ui,sans-serif;color:inherit;margin:0}
+.epc-version-picker ul{display:grid;gap:5px;list-style:none;padding:0;margin:12px 0}
+.epc-version-picker li{padding:0;margin:0}
+.epc-version-picker li button{display:block;width:100%;min-height:44px;margin:0;text-align:start;color:var(--epc-accent);font-weight:650}
+.epc-version-picker-status:empty{display:none}
+.epc-version-picker>a:not([hidden]){display:block;margin:8px 0 12px}
 #content a[data-ep-tag-tone]:not([data-ep-tag-tone=""],.nseHiddenTag,.nseHardPassTag){
   background:var(--epc-tag-background);color:var(--epc-tag-foreground)!important;
   box-sizing:border-box;padding-inline:.45em;border-radius:999px;
@@ -555,7 +556,6 @@ tr[isnsehidden="1"] .nseToggleIcon:before,.nseToggleIcon.nseIndividuallyBlacklis
   .epc-root .epc-toolbar :is(button,select,summary),.epc-root a.epc-saved-shortcut,.epc-root .epc-load-more{min-height:44px}
   .epc-grid-card-actions summary{min-height:44px;align-content:center}
   .epc-root .epc-detail-highlight-editor :is(summary,button,select),#content .epc-version-control{min-height:44px;align-content:center}
-  #content .epc-version-list>li>a{display:flex;align-items:center;min-height:44px}
   .epc-toolbar .epc-load-gauge{width:44px}
 }
 

@@ -103,11 +103,11 @@ test('new rows join existing groups without stealing focus, and same names in ot
     f.doc.querySelector('#content').insertAdjacentHTML('beforeend', '<table><tbody>' + rowHTML(4, { title: 'Mountain Walk [480p]' }) + '</tbody></table>');
     await settle();
     assert.equal(f.doc.activeElement, button); assert.equal(button.getAttribute('aria-expanded'), 'true');
-    assert.equal(button.previousElementSibling.children.length, 3);
+    assert.equal(button.getAttribute('aria-controls').split(' ').length, 2);
     assert.equal(f.doc.querySelectorAll('.epc-version-control').length, 1);
     assert.equal(f.doc.querySelector('[data-fixture-id="4"]').classList.contains('epc-version-member'), false);
     f.doc.querySelector('[data-fixture-id="3"] [title]').title = 'Pictures / Images'; f.app.syncGridFilters();
-    assert.equal(button.previousElementSibling.children.length, 2);
+    assert.equal(button.getAttribute('aria-controls').split(' ').length, 1);
     assert.equal(f.doc.querySelector('[data-fixture-id="3"]').classList.contains('epc-version-member'), false);
   } finally { f.close(); }
 });
@@ -119,7 +119,7 @@ test('[FLT-08] revealing a filtered version leaves unfiltered versions grouped a
     const second=f.doc.querySelector('[data-fixture-id="2"]');second.classList.add('hidden');second.setAttribute('isNSEHidden','1');f.app.syncGridFilters();
     assert.equal(f.doc.querySelector('.epc-version-control').getAttribute('aria-expanded'),'false');
     f.app.toggleFiltered.click();assert.equal(second.classList.contains('epc-version-hidden'),false);
-    assert.equal(f.doc.querySelectorAll('.epc-version-hidden').length,1);assert.equal(f.doc.querySelectorAll('.epc-version-list li').length,2);
+    assert.equal(f.doc.querySelectorAll('.epc-version-hidden').length,1);assert.equal(f.doc.querySelector('.epc-versions').textContent,'Show version details');
     f.doc.querySelector('.epc-version-control').click();f.app.toggleFiltered.click();
     assert.equal(f.doc.querySelector('.epc-version-control').getAttribute('aria-expanded'),'true');
     assert.equal(second.classList.contains('hidden'),true);assert.equal(second.classList.contains('epc-revealed'),false);

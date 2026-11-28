@@ -1,5 +1,9 @@
 # Feature mapping
 
+Version 2.16.18 lets you dismiss the download picker by clicking outside it, choosing **Cancel**, or pressing Escape.
+
+Version 2.16.17 opens a version picker from the existing **Download** icon on grouped List and Grid results. Format and size choices appear only in the picker. Single-version downloads work as before. [Alternate versions](REFERENCE.md)
+
 Version 2.16.15 adds **Highlight tags** to torrent pages and ships **Disliked** and **Hated** as separate highlight presets. Existing Caution assignments appear under Disliked. Grouped List and Grid results show each version with its available download action and expandable details. [Tag highlights and alternate versions](REFERENCE.md)
 
 Version 2.16.0 adds editable tag highlight categories, bulk tag editing, and category views for loaded results. In Grid, open **Tags** to classify tags and see which categories matched. The **Filtered only** setting gives hidden results their own view. The userscript header uses fewer URL patterns and draws mirror permissions from one registry. [Tag highlights and filter review](REFERENCE.md)
