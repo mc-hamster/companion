@@ -1,5 +1,7 @@
 # Validation
 
+Version 2.16.19 passes 483 automated checks. The grouped download picker tests cover descending resolution order, ties, unknown resolutions, and versions added by backfill. At 360 CSS pixels in local Chromium, the picker displayed 4K, 1080p, and 720p in order, showed the downloaded check beside 1080p, and used the 4K row’s original download link when selected.
+
 Version 2.16.15 passes 481 automated checks. Local Chrome fixtures verified inline version choices, one-click downloads and expansion in desktop List and in Grid at 393 CSS pixels. The native and reformatted detail fixtures both saved highlights from **Highlight tags**. The phone fixture retained an existing Disliked assignment while saving a separate Hated tag.
 
 Version 2.16.14 passes 478 automated checks. Local Chrome and Firefox exercised Luminance's native quote, preview, and post controls for torrent comments across both detail layouts. Chrome saved a comment edit from Preview and verified Hamsterimg setup, library selection, and uploads. The edit's Post button stayed disabled when Preview replaced it during an upload. Firefox cancelled a comment edit at 390 pixels and kept the reply draft. [Torrent comment form](https://github.com/Empornium/Luminance/blob/23b568c157a58f36305cf447a3617bf2e4a2ca2e/application/Plugins/Legacy/templates/torrents/details/comments.html.twig) · [Native comment handlers](https://github.com/Empornium/Luminance/blob/23b568c157a58f36305cf447a3617bf2e4a2ca2e/public/static/functions/comments.js)

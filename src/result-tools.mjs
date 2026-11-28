@@ -92,6 +92,23 @@ export function parseVersionTitle(value) {
     label: [...new Set(hits.map(hit => hit.toUpperCase()))].join(' · ') || 'Other version', hits };
 }
 
+const namedResolutionHeights = { sd: 480, hd: 720, fhd: 1080, fullhd: 1080, uhd: 2160 };
+const kResolutionHeights = [0, 0, 1080, 1620, 2160, 2880, 3240, 3780, 4320, 4860];
+
+function versionResolution(hits) {
+  let named;
+  for (const hit of hits) {
+    const value = hit.toLowerCase();
+    const dimensions = /^\d{3,5}\s*[x×]\s*(\d{3,5})[pi]?$/.exec(value);
+    const height = /^(\d{3,5})(?:[pi]\d{0,3}|px)?$/.exec(value);
+    const shorthand = /^([2-9])k(?:uhd)?$/.exec(value);
+    const pixels = Number(dimensions?.[1] || height?.[1]) || kResolutionHeights[shorthand?.[1]];
+    if (pixels) return { hit, pixels };
+    if (!named && Object.hasOwn(namedResolutionHeights, value)) named = { hit, pixels: namedResolutionHeights[value] };
+  }
+  return named || { pixels: 0 };
+}
+
 function gridCardActions(app, title) {
   const existing = title.parentElement.querySelector(':scope > .epc-grid-card-actions');
   if (existing) return existing;
@@ -196,12 +213,19 @@ export class VersionGroups {
         const text = cell.textContent.trim();
         if (/^\d+(?:[.,]\d+)*\s*(?:[kmgt]i?b|b|bytes?)$/i.test(text)) { size = text; break; }
       }
-      const format = parsed.label.replace(/(\d)[PI](?=\d*\b)/g, suffix => suffix.toLowerCase());
-      return { row, detail, label: size ? format + ' · ' + size : format, title: link.textContent.trim() };
+      const { hit, pixels } = versionResolution(parsed.hits);
+      const formatToken = token => token.toUpperCase().replace(/(\d)[PI](?=\d*\b)/g, suffix => suffix.toLowerCase());
+      const format = formatToken(parsed.label);
+      const resolution = hit && formatToken(hit);
+      const metadata = parsed.hits.length ? format.split(' · ').filter(token => token !== resolution) : [];
+      if (size) metadata.push(size);
+      const label = [parsed.hits.length ? format : parsed.label, size].filter(Boolean).join(' · ');
+      return { row, detail, label, resolution, pixels, metadata: metadata.join(' · '), title: link.textContent.trim() };
     });
     const first = options[0];
     const origin = app.win.location.origin;
-    const pickerOptions = options.filter(({ detail }) => versionDetailID(detail, origin));
+    const pickerOptions = options.filter(({ detail }) => versionDetailID(detail, origin))
+      .sort((a, b) => b.pixels - a.pixels);
     const native = pickerOptions.length > 1 ? versionDownloadLink(first.row, first.detail, origin)?.link : undefined;
     const signature = JSON.stringify(options.map(({ detail, label, title }) => [detail.href, label, title]));
     if (this.downloadPicker?.entry === entry && (entry.native !== native || entry.signature !== signature ||
@@ -248,8 +272,20 @@ export class VersionGroups {
     const list = app.node('ul');
     const buttons = entry.pickerOptions.map(option => {
       const item = app.node('li');
-      const choice = app.button(option.label, () => void this.downloadVersion(picker, option, choice), 'Download ' + option.label);
+      const { resolution, metadata, row, label } = option;
+      const downloaded = row.querySelector('.torrent_icon_container .torrent_icons:is(.snatched,.seeding)');
+      const choice = app.button(null, () => void this.downloadVersion(picker, option, choice),
+        'Download ' + label + (downloaded ? ' (previously downloaded)' : ''));
       choice.title = option.title;
+      const name = app.node('span', null, 'epc-version-picker-name');
+      if (resolution) name.append(app.node('strong', '[' + resolution + ']'));
+      if (metadata || !resolution) name.append(app.node('span', metadata || 'Other version'));
+      const check = app.node('span', downloaded ? '✓' : null, 'epc-version-picker-check');
+      check.setAttribute('aria-hidden', 'true');
+      if (downloaded) check.title = 'Previously downloaded';
+      const icon = app.node('span', '↓', 'epc-version-picker-download');
+      icon.setAttribute('aria-hidden', 'true');
+      choice.append(name, check, icon);
       item.append(choice); list.append(item);
       return choice;
     });

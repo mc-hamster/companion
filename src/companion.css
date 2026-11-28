@@ -522,7 +522,14 @@ tr[isnsehidden="1"] .nseToggleIcon:before,.nseToggleIcon.nseIndividuallyBlacklis
 .epc-version-picker h2{font:700 16px/1.4 system-ui,sans-serif;color:inherit;margin:0}
 .epc-version-picker ul{display:grid;gap:5px;list-style:none;padding:0;margin:12px 0}
 .epc-version-picker li{padding:0;margin:0}
-.epc-version-picker li button{display:block;width:100%;min-height:44px;margin:0;text-align:start;color:var(--epc-accent);font-weight:650}
+.epc-version-picker li button{display:grid;grid-template-columns:minmax(0,1fr) 20px 20px;align-items:center;gap:10px;width:100%;min-height:44px;margin:0;padding:5px 10px;text-align:start}
+.epc-version-picker-name{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}
+.epc-version-picker-name strong,.epc-version-picker-download{color:var(--epc-accent)}
+.epc-version-picker-name span{font-size:12px}
+.epc-version-picker-check,.epc-version-picker-download{display:grid;place-items:center;width:20px;height:20px;font-weight:750;line-height:1}
+.epc-version-picker-check:not(:empty){border-radius:50%;background:#287643;color:#fff}
+.epc-version-picker-download{font-size:20px;line-height:16px}
+.epc-version-picker-download::after{content:"";width:14px;height:5px;border:2px solid currentColor;border-top:0;border-radius:0 0 3px 3px}
 .epc-version-picker-status:empty{display:none}
 .epc-version-picker>a:not([hidden]){display:block;margin:8px 0 12px}
 #content a[data-ep-tag-tone]:not([data-ep-tag-tone=""],.nseHiddenTag,.nseHardPassTag){
