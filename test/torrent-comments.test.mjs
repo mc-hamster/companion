@@ -21,7 +21,7 @@ async function start(t, { settings = {}, account = true, html = detailFixtureHTM
     GM_registerMenuCommand() {}
   });
   win.eval(bundle);
-  await until(() => doc.querySelector('.epc-workspace[data-ep-ready="true"]'));
+  await until(() => doc.querySelector('.epc-workspace[data-ep-ready="true"]'), 'Comment fixture workspace readiness', 10000);
   return { ...fixture, storage };
 }
 
