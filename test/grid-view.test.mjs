@@ -351,11 +351,52 @@ test('a full image loaded in List fills its Grid card without another thumbnail 
     clickText(f.doc.querySelector('.epc-toolbar'), 'Grid');
     await until(() => thumb()?.getAttribute('src') === original);
     assert.equal(f.doc.querySelector('.epc-thumb-status').hidden, true);
-    thumb().closest('button').click();
+    thumb().closest('.epc-thumbnail').querySelector('.epc-grid-cover-pin').click();
 
     const preview = f.doc.querySelector('.epc-preview-frame img');
     assert.equal(preview.naturalWidth, 960);
     assert.equal(preview.getAttribute('src'), original);
+  } finally { f.close(); }
+});
+
+test('grid covers, hovered images and pinned images link to the torrent while right-click pins', async () => {
+  const f = await setup({}, { rows: rowHTML(1) });
+  try {
+    await completedSmall(f);
+    const record = f.app.media.thumbnails.values().next().value;
+    const cover = record.image.closest('a[href]');
+    const torrent = record.row.querySelector('.fixture-title').href;
+    assert.equal(cover.href, torrent);
+    const rightClick = target => target.dispatchEvent(new f.win.MouseEvent('contextmenu', {
+      button: 2, bubbles: true, cancelable: true
+    }));
+    const middleClick = target => target.dispatchEvent(new f.win.MouseEvent('auxclick', {
+      button: 1, bubbles: true, cancelable: true
+    }));
+    assert.equal(middleClick(record.image), true);
+
+    const preview = f.app.preview;
+    preview.showFor(cover);
+    assert.equal(preview.pinned, false);
+    assert.equal(preview.image.closest('a[href]').href, torrent);
+    assert.equal(middleClick(preview.image), true);
+    assert.equal(rightClick(preview.image), false);
+    assert.equal(preview.pinned, true);
+    assert.equal(preview.image.closest('a[href]').href, torrent);
+    assert.equal(middleClick(preview.image), true);
+    assert.equal(rightClick(preview.image), false);
+    assert.equal(preview.open, false);
+
+    assert.equal(rightClick(record.image), false);
+    assert.equal(preview.pinned, true);
+    preview.pinButton.click();
+    assert.equal(preview.open, false);
+    const pin = record.element.querySelector('.epc-grid-cover-pin');
+    preview.showFor(cover);
+    cover.dispatchEvent(new f.win.MouseEvent('pointerleave', { relatedTarget: pin }));
+    assert.equal(preview.open, false);
+    pin.click();
+    assert.equal(preview.pinned, true);
   } finally { f.close(); }
 });
 
@@ -600,6 +641,35 @@ test('grid size presets save numeric widths and retain a custom width through ot
     f.app.importData(JSON.stringify({ ...f.app.exportData(), settings: { ...f.app.settings, gridCardWidth: 488 } }), false);
     assert.equal(select.value, '488'); assert.equal(select.selectedOptions[0].textContent, 'Current · 488px');
     await field(f, '[data-setting=previews]', true); assert.equal(f.storage.get('ep.settings').gridCardWidth, 488);
+  } finally { f.close(); }
+});
+
+test('Grid Details expands the existing metadata for one card independently of Tags', async () => {
+  const f = await boot({ 'ep.settings': { resultsView: 'grid' } }, { rows: rowHTML(1) + rowHTML(2) });
+  try {
+    const [first, second] = f.doc.querySelectorAll('tr.torrent');
+    const control = first.querySelector('.epc-grid-details-toggle');
+    const tags = first.querySelector('.epc-grid-tag-cue');
+    const display = (row, selector) => f.win.getComputedStyle(row.querySelector(selector)).display;
+    const metadata = '[data-ep-grid-cell=meta]';
+    assert.equal(tags.nextElementSibling, control);
+    assert.equal(control.getAttribute('aria-expanded'), 'false');
+    assert.equal(display(first, metadata), 'none');
+    control.click();
+    assert.equal(control.getAttribute('aria-expanded'), 'true');
+    assert.notEqual(display(first, metadata), 'none');
+    assert.equal(display(second, metadata), 'none');
+    assert.equal(display(first, '.tags'), 'none');
+    tags.open = true;
+    control.click();
+    assert.equal(display(first, metadata), 'none');
+    assert.notEqual(display(first, '.tags'), 'none');
+
+    await field(f, '[data-setting=gridShowDetails]', true);
+    assert.equal(control.hidden, true);
+    assert.notEqual(display(second, metadata), 'none');
+    clickText(f.doc.querySelector('.epc-toolbar'), 'List');
+    assert.equal(f.doc.querySelector('.epc-grid-details-toggle'), null);
   } finally { f.close(); }
 });
 

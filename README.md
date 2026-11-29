@@ -2,13 +2,13 @@
 
 Make Empornium easier to browse with image previews, filters, saved searches, and more results on one page.
 
-**[Install stable Companion](https://raw.githubusercontent.com/mc-hamster/companion/main/dist/EmporniumCompanion.user.js)** · **[2.16.22](dist/EmporniumCompanion-2.16.22.user.js)**
+**[Install stable Companion](https://raw.githubusercontent.com/mc-hamster/companion/main/dist/EmporniumCompanion.user.js)** · **[2.16.23](dist/EmporniumCompanion-2.16.23.user.js)**
 
 Companion is a small add-on that runs through [Tampermonkey](https://www.tampermonkey.net/) in your browser. You'll need your own Empornium account.
 
 ## What you get
 
-- **Preview before opening.** See thumbnails beside results and hover over them for a larger image. Click a preview to keep it open.
+- **Preview before opening.** See thumbnails beside results and hover over them for a larger image. Click a List preview or right-click a Grid cover to pin it.
 - **Browse in a grid.** Switch to thumbnail cards. Open an image preview to see a larger version. Choose card width in Settings or Getting started.
 - **Filter and recognize results.** Filter by tags, titles, or uploaders. Highlight tags with named colors and browse results in a category.
 - **Compare versions at a glance.** Similar releases appear together. The download icons stack in their usual spot beside the result, with the highest resolution first. Use **Show version details** to see the original results.
@@ -49,15 +49,15 @@ Grid covers fill the card width. Set **View options → Spacing → Compact** to
 
 Hover over, focus, or tap the small gauge beside the Companion name to see load progress for thumbnails, cover playback, previews, other images, and additional result pages. The percentage counts finished items. The breakdown separates ready, partial, and failed loads and marks tasks whose totals are unknown.
 
-Grid titles show up to two lines by default. Turn off **View options → Truncate titles** to show full titles. Stats, uploader, and category information are hidden by default. Enable **Settings → Appearance → Show details in grid cards** to display them.
+Grid titles show up to two lines by default. Turn off **View options → Truncate titles** to show full titles. Open **Details** on a card to see its stats, uploader, and category. Enable **Settings → Appearance → Show details in grid cards** to show details on every card. Click a cover or its preview to open the torrent, or middle-click to open it in a new tab. Right-click the image or choose **Pin preview** to keep the preview open.
 
-Choose **Highlight tags** on a torrent page to set or clear a tag’s highlight. **Disliked** includes your existing Caution tags, and **Hated** gives stronger dislikes their own color. Open **Tags** on a Grid card to see its tags and assign highlights, or right-click a tag and choose **Highlight as**. Use **Filters → Tag highlights** to edit categories and browse their matches among loaded results.
+On a torrent page, choose a category beside **Tags**, then tap each tag you want to highlight. **More** shows the remaining categories, and **Clear highlight** lets you remove highlights the same way. Changes save as you go. Use **Undo** to reverse the last edit and **Done** to return to browsing. Open **Tags** on a Grid card to see its tags and assign highlights, or right-click a tag and choose **Highlight as**. Use **Filters → Tag highlights** to edit categories and browse their matches among loaded results.
 
 To add more results yourself, click **Load more** below the results. This brings the following pages into the page you're viewing. **Stop loading** stays visible while pages load and keeps the results already added. For automatic loading, look under **Settings → Browsing → Load more pages**.
 
 To curate a collage, open it and click **Pin for quick add** in the Companion toolbar. Open a torrent's details page and click **Add to [collage name]**. If you pin several collages, use the selector next to the button to switch destinations. You can unpin a collage from its own page.
 
-On a torrent detail page, turn on **Reformat details** in the Companion toolbar for a gallery that starts with the cover. Expand **File list** below Tags to see the files. Hover for a larger preview or click to open the image viewer. Turn off **Reformat details** to return to the original page. Companion remembers the switch for other detail pages.
+On a torrent detail page, turn on **Reformat details** in the Companion toolbar for a gallery that starts with the cover. Expand **File list** below Tags to see the files. Hover for a larger preview or click to open the image viewer. Use **Review original** to see the site's layout for this page, then **Review reformatted** to switch back. Companion remembers the **Reformat details** switch for other torrent pages.
 
 Choose **Visual** or **BBCode** when writing or editing a torrent comment. Comments share the forum editor's image picker and use the site's **Preview** and posting controls. You can use the editor with **Reformat details** on or off.
 

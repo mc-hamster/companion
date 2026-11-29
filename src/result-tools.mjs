@@ -120,7 +120,7 @@ function versionIcon(app, glyphs, modifier = '') {
   return stack;
 }
 
-function gridCardActions(app, title) {
+export function gridCardActions(app, title) {
   const existing = title.parentElement.querySelector(':scope > .epc-grid-card-actions');
   if (existing) return existing;
   const actions = app.node('div', null, 'epc-grid-card-actions');
@@ -128,7 +128,7 @@ function gridCardActions(app, title) {
   return actions;
 }
 
-function removeGridCardAction(control) {
+export function removeGridCardAction(control) {
   const actions = control?.parentElement;
   control?.remove();
   if (actions?.classList.contains('epc-grid-card-actions') && !actions.children.length) actions.remove();
@@ -748,22 +748,20 @@ export class TagHighlights {
     const { adaptiveDetailTags, collapsedDetailTags } = app.settings;
     list.toggleAttribute('data-ep-adaptive-tags', adaptiveDetailTags);
     const collapsed = new Set(tagListTokens(collapsedDetailTags));
-    const names = new Map();
-    let count = 0;
+    let count = 0, hasTags = false;
     for (const item of list.children) {
       const tag = item.matches('li') && item.querySelector(':scope > a');
       const name = tag && !item.hidden && !item.classList.contains('hidden') && tag.textContent.trim();
-      const value = name && name.toLocaleLowerCase();
-      if (value) names.set(value, name);
-      const low = !!value && collapsed.has(value);
+      if (name) hasTags = true;
+      const low = !!name && collapsed.has(name.toLocaleLowerCase());
       item.toggleAttribute('data-ep-low-priority-tag', low);
       if (low) count++;
+      if (this.detailEditor && this.detailEditor.tone !== null) this.refreshDetailTarget(item, tag, name);
     }
     if (!count) this.detailExpanded = false;
     list.toggleAttribute('data-ep-tags-expanded', this.detailExpanded);
-    if (!names.size) {
-      this.detailControls?.remove();
-      this.detailControls = this.detailToggle = this.detailEditor = null;
+    if (!hasTags) {
+      this.removeDetailEditor();
       return;
     }
     if (!this.detailControls) this.mountDetailEditor(list);
@@ -771,64 +769,176 @@ export class TagHighlights {
     const label = (this.detailExpanded ? 'Hide ' : 'Show ') + count + (count === 1 ? ' other tag' : ' other tags');
     if (this.detailToggle.textContent !== label) this.detailToggle.textContent = label;
     this.detailToggle.setAttribute('aria-expanded', String(this.detailExpanded));
-    if (this.detailEditor.details.open) this.refreshDetailEditor(names);
+    this.refreshDetailEditor();
   }
   mountDetailEditor(list) {
     const { app } = this;
     const controls = app.node('div', null, 'epc-root epc-detail-tag-actions');
-    const details = app.node('details', null, 'epc-detail-highlight-editor');
-    const summary = app.node('summary', 'Highlight tags');
-    const select = app.node('select'); select.setAttribute('aria-label', 'Tag to highlight');
-    const actions = app.node('div');
-    details.append(summary, select, actions);
-    details.addEventListener('toggle', () => {
-      if (!details.isConnected) return;
-      if (details.open) this.refreshDetailTags();
-      app.media.invalidateLayout();
-    });
-    details.addEventListener('keydown', event => {
-      if (event.key !== 'Escape' || !details.open) return;
-      event.preventDefault(); event.stopPropagation();
-      details.open = false; summary.focus();
-    });
-    select.addEventListener('change', () => this.refreshDetailTags());
-    this.detailEditor = { details, select, actions };
+    const toolbar = app.node('div', null, 'epc-detail-highlight-toolbar');
+    const choices = app.node('div', null, 'epc-detail-highlight-tools');
+    choices.setAttribute('role', 'group'); choices.setAttribute('aria-label', 'Highlight as');
+    const quick = app.node('div', null, 'epc-detail-highlight-quick');
+    const extra = app.node('div', null, 'epc-detail-highlight-tools epc-detail-highlight-more');
+    extra.id = 'epc-detail-highlight-more';
+    extra.setAttribute('role', 'group'); extra.setAttribute('aria-label', 'More highlight categories');
+    const more = app.button('More', () => this.showDetailHighlightChoices(extra.hidden), 'More highlight categories');
+    more.setAttribute('aria-controls', extra.id);
+    const clear = app.button('Clear highlight', () => this.setDetailHighlightTool('', clear));
+    clear.dataset.highlight = 'clear';
+    choices.append(app.node('span', 'Highlight as', 'epc-detail-highlight-label'), quick, clear, more);
+    const session = app.node('div', null, 'epc-detail-highlight-session');
+    const prompt = app.node('span');
+    const actions = app.node('div', null, 'epc-detail-highlight-tools');
+    const undo = app.button('Undo', () => this.undoDetailHighlight());
+    const done = app.button('Done', () => this.setDetailHighlightTool(null));
+    actions.append(undo, done);
+    session.append(prompt, actions);
+    const feedback = app.node('span');
+    feedback.setAttribute('role', 'status');
+    const events = new app.win.AbortController();
+    this.detailEditor = { quick, extra, more, clear, session, prompt, undo, done, feedback, events, tone: null, history: [] };
+    extra.hidden = true; more.setAttribute('aria-expanded', 'false');
     this.detailToggle = app.button('', () => {
       this.detailExpanded = !this.detailExpanded;
       this.refreshDetailTags();
+      app.media.invalidateLayout();
     });
     this.detailToggle.setAttribute('aria-controls', list.id);
-    controls.append(this.detailToggle, details);
+    toolbar.append(choices, extra, this.detailToggle);
+    controls.append(toolbar, session, feedback);
     list.before(controls);
     this.detailControls = controls;
     applyWorkspaceTheme(app, [controls]);
+    list.addEventListener('click', event => {
+      const target = event.target.closest('.epc-detail-tag-target');
+      if (!target || this.detailEditor.tone === null) return;
+      event.stopPropagation();
+      this.applyDetailHighlight(target.textContent);
+    }, { signal: events.signal });
+    const escape = event => {
+      if (event.key !== 'Escape' || (extra.hidden && this.detailEditor.tone === null)) return;
+      event.preventDefault(); event.stopPropagation();
+      if (extra.hidden) this.setDetailHighlightTool(null);
+      else { this.showDetailHighlightChoices(false); more.focus(); }
+    };
+    for (const container of [controls, list]) container.addEventListener('keydown', escape, { signal: events.signal });
   }
-  refreshDetailEditor(names) {
+  showDetailHighlightChoices(open) {
+    const { extra, more } = this.detailEditor;
+    extra.hidden = !open; more.setAttribute('aria-expanded', String(open));
+    this.app.media.invalidateLayout();
+  }
+  setDetailHighlightTool(tone, trigger) {
+    const { detailEditor: editor, detailList: list } = this;
+    editor.tone = tone;
+    if (trigger) editor.trigger = editor.extra.contains(trigger) ? editor.more : trigger;
+    this.showDetailHighlightChoices(false);
+    list.toggleAttribute('data-ep-tag-highlighting', tone !== null);
+    if (tone === null) for (const target of list.querySelectorAll('.epc-detail-tag-target')) target.remove();
+    this.refreshDetailTags();
+    if (tone === null || (trigger && editor.trigger !== trigger)) editor.trigger?.focus();
+    if (tone !== null) editor.feedback.textContent = editor.prompt.textContent;
+  }
+  refreshDetailEditor() {
     const { app, detailEditor: editor } = this;
-    const { select, actions } = editor;
-    const signature = JSON.stringify([...names]);
-    if (editor.names !== signature) {
-      editor.names = signature;
-      const previous = select.value;
-      const placeholder = app.node('option', 'Choose a tag'); placeholder.value = '';
-      select.replaceChildren(placeholder, ...[...names].map(([value, name]) => {
-        const option = app.node('option', name); option.value = value; return option;
-      }));
-      select.value = names.has(previous) ? previous : '';
+    const groups = this.categories().filter(group => group.enabled);
+    const signature = JSON.stringify(groups.map(({ id, name, color }) => [id, name, color]));
+    if (editor.groups !== signature) {
+      editor.groups = signature;
+      const focused = app.doc.activeElement;
+      const focusedChoice = editor.quick.contains(focused) || editor.extra.contains(focused);
+      const replacements = groups.map(group => {
+        const choice = this.highlightChoice(group, () => this.setDetailHighlightTool(group.id, choice));
+        return choice;
+      });
+      const choiceFor = id => replacements.find(choice => choice.dataset.highlight === id);
+      editor.quick.replaceChildren(...replacements.slice(0, 3));
+      editor.extra.replaceChildren(...replacements.slice(3));
+      editor.more.hidden = replacements.length <= 3;
+      if (editor.more.hidden) this.showDetailHighlightChoices(false);
+      const fallback = editor.more.hidden ? editor.clear : editor.more;
+      if (editor.trigger?.dataset.highlight && editor.trigger !== editor.clear) {
+        const current = choiceFor(editor.trigger.dataset.highlight);
+        editor.trigger = current?.parentElement === editor.quick ? current : fallback;
+      }
+      if (focusedChoice) {
+        const replacement = choiceFor(focused.dataset.highlight);
+        (replacement && !replacement.closest('[hidden]') ? replacement : fallback).focus();
+      } else if (editor.more.hidden && focused === editor.more) {
+        fallback.focus();
+      }
     }
-    const tag = select.value, groups = this.categories();
-    if (editor.tag === tag && editor.groups === groups) return;
-    editor.tag = tag; editor.groups = groups;
-    const focus = actions.contains(app.doc.activeElement) && app.doc.activeElement.dataset.highlight;
-    actions.replaceChildren();
-    if (tag) actions.append(this.highlightActions(tag, tone => this.choose(tag, tone)));
-    if (focus) {
-      const next = [...actions.querySelectorAll('button')].find(button => button.dataset.highlight === focus && !button.hidden);
-      (next || select).focus({ preventScroll: true });
+    const group = groups.find(group => group.id === editor.tone);
+    if (editor.tone && !group) {
+      editor.feedback.textContent = 'The selected highlight category is unavailable.';
+      this.setDetailHighlightTool(null);
+      return;
     }
+    const active = editor.tone !== null;
+    for (const button of this.detailControls.querySelectorAll('[data-highlight]')) {
+      const pressed = String(active && (editor.tone || 'clear') === button.dataset.highlight);
+      if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
+    }
+    editor.session.hidden = !active && !editor.history.length;
+    editor.session.toggleAttribute('data-ep-tag-highlighting', active);
+    editor.done.hidden = !active;
+    editor.undo.hidden = !editor.history.length;
+    const prompt = group ? 'Select tags to mark as ' + group.name + '.' :
+      active ? 'Select tags to clear their highlights.' : 'Highlights saved.';
+    if (editor.prompt.textContent !== prompt) editor.prompt.textContent = prompt;
+  }
+  refreshDetailTarget(item, tag, name) {
+    let target = item.querySelector(':scope > .epc-detail-tag-target');
+    if (!name) { target?.remove(); return; }
+    if (!target) {
+      target = this.app.node('button', null, 'epc-detail-tag-target');
+      target.type = 'button';
+    }
+    // Keep the site's original link in the tag row for search, sorting and filtering.
+    if (tag.nextElementSibling !== target) tag.after(target);
+    if (target.textContent !== name) target.textContent = name;
+    const group = this.assignments.get(name.toLocaleLowerCase());
+    const color = group?.enabled ? group.color : '';
+    if (target.style.getPropertyValue('--epc-tag-background') !== color) styleHighlight(target, color);
+    target.toggleAttribute('data-ep-tag-marked', !!color);
+    const label = group ? name + ', highlighted as ' + group.name : name;
+    if (target.getAttribute('aria-label') !== label) target.setAttribute('aria-label', label);
+  }
+  applyDetailHighlight(name) {
+    const editor = this.detailEditor;
+    const tag = name.toLocaleLowerCase(), after = editor.tone;
+    this.categories();
+    const before = this.assignments.get(tag)?.id || '';
+    if (before === after || !this.assign(new Set([tag]), after)) return;
+    editor.history.push({ name, tag, before, after });
+    const category = this.assignments.get(tag);
+    editor.feedback.textContent = category ? name + ' marked as ' + category.name + '.' : 'Cleared highlight for ' + name + '.';
+    this.refreshDetailEditor();
+  }
+  undoDetailHighlight() {
+    const editor = this.detailEditor;
+    const edit = editor.history.at(-1);
+    if (!edit) return;
+    const groups = this.categories();
+    if ((this.assignments.get(edit.tag)?.id || '') !== edit.after || (edit.before && !groups.some(group => group.id === edit.before))) {
+      this.app.toast('The highlight for ' + edit.name + ' changed elsewhere.');
+    } else {
+      if (!this.assign(new Set([edit.tag]), edit.before)) return;
+      editor.feedback.textContent = 'Undid highlight change for ' + edit.name + '.';
+    }
+    editor.history.pop();
+    this.refreshDetailEditor();
+    if (!editor.history.length) (editor.done.hidden ? editor.trigger : editor.done)?.focus();
+  }
+  removeDetailEditor() {
+    this.detailEditor?.events.abort();
+    this.detailControls?.remove();
+    this.detailControls = this.detailToggle = this.detailEditor = null;
+    this.detailList?.removeAttribute('data-ep-tag-highlighting');
+    for (const target of this.detailList?.querySelectorAll('.epc-detail-tag-target') || []) target.remove();
   }
   releaseDetailTags() {
-    this.detailControls?.remove(); this.detailControls = this.detailToggle = this.detailEditor = null;
+    this.removeDetailEditor();
     this.detailList?.removeAttribute('data-ep-adaptive-tags');
     this.detailList?.removeAttribute('data-ep-tags-expanded');
     for (const item of this.detailList?.children || []) item.removeAttribute('data-ep-low-priority-tag');
@@ -887,6 +997,16 @@ export class TagHighlights {
       else anchor?.focus({ preventScroll: true });
     }));
   }
+  highlightChoice(category, listener) {
+    const { app } = this;
+    const button = app.button(category.name, listener);
+    button.dataset.highlight = category.id;
+    const swatch = app.node('i', null, 'epc-tag-color-dot');
+    swatch.setAttribute('aria-hidden', 'true');
+    button.prepend(swatch);
+    styleHighlight(button, category.color);
+    return button;
+  }
   highlightActions(tag, choose) {
     const { app } = this;
     const group = app.node('section', null, 'epc-highlight-actions'); group.setAttribute('aria-label', 'Tag highlight');
@@ -896,11 +1016,7 @@ export class TagHighlights {
     const categories = this.categories();
     const selected = this.assignments.get(tag)?.id;
     for (const category of categories.filter(category => category.enabled)) {
-      const button = app.button(category.name, () => choose(category.id));
-      button.dataset.highlight = category.id;
-      button.prepend(app.node('i', null, 'epc-tag-color-dot'));
-      button.firstChild.setAttribute('aria-hidden', 'true');
-      styleHighlight(button, category.color);
+      const button = this.highlightChoice(category, () => choose(category.id));
       button.setAttribute('aria-pressed', String(selected === category.id));
       choices.append(button);
     }

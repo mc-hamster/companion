@@ -487,7 +487,7 @@ test('Grid cues reveal matching tags while detail collapse and responsive layout
     const tag = list.querySelector('[data-ep-low-priority-tag]');
     const link = tag.querySelector('a');
     assert.equal(f.win.getComputedStyle(tag).display, 'none');
-    const toggle = f.doc.querySelector('.epc-detail-tag-actions button');
+    const toggle = f.doc.querySelector('.epc-detail-highlight-toolbar > button');
     assert.equal(toggle.textContent, 'Show 1 other tag');
     toggle.click();
     assert.notEqual(f.win.getComputedStyle(tag).display, 'none');
@@ -498,12 +498,14 @@ test('Grid cues reveal matching tags while detail collapse and responsive layout
   } finally { f.close(); }
 });
 
-test('the visible detail tag editor works in both layouts and preserves earlier Caution assignments', async t => {
+test('detail highlight tools edit the native tag list in both layouts and undo individual changes', async t => {
+  const tags = ['field.recording', 'coast', 'night.photography'];
   for (const reformatDetailPages of [false, true]) await t.test(reformatDetailPages ? 'reformatted' : 'native', async () => {
     const f = await setup({ nseRightClickManagementEnabled: false, nseRCMTagsEnabled: false, nseTaglist: 'blocked',
       'ep.settings': { reformatDetailPages, cautionTags: 'field.recording', collapsedDetailTags: 'coast',
-        tagCategories: [{ id: 'caution', name: 'Caution', color: '#805566', colorCustomized: true }] } },
-    '', '', 'https://www.empornium.sx/torrents.php?id=42', { html: detailFixtureHTML() });
+        tagCategories: [{ id: 'hated' }, { id: 'new-performer', enabled: false },
+          { id: 'caution', name: 'Caution', color: '#805566', colorCustomized: true }, { id: 'favorite' }] } },
+    '', '', 'https://www.empornium.sx/torrents.php?id=42', { html: detailFixtureHTML({ tags }) });
     try {
       assert.equal(f.doc.querySelector('.details').hasAttribute('data-ep-detail-layout'), reformatDetailPages);
       if (reformatDetailPages) {
@@ -511,37 +513,62 @@ test('the visible detail tag editor works in both layouts and preserves earlier 
         assert.equal(f.win.getComputedStyle(header).display, 'block');
         assert.equal(f.win.getComputedStyle(header.firstElementChild).display, 'inline-block');
       }
-      const [recording, coast] = f.doc.querySelectorAll('#torrent_tags_list > li > a');
-      const editor = f.doc.querySelector('.epc-detail-highlight-editor');
-      const summary = editor.querySelector('summary'), select = editor.querySelector('select');
-      assert.equal(summary.textContent, 'Highlight tags');
-      summary.click();
-      await until(() => select.options.length === 3, 'Detail highlight tags');
-      const pick = value => {
-        select.value = value;
-        select.dispatchEvent(new f.win.Event('change', { bubbles: true }));
-      };
-      pick('field.recording');
-      const disliked = editor.querySelector('[data-highlight=caution]');
-      assert.equal(disliked.textContent, 'Disliked');
-      assert.equal(disliked.getAttribute('aria-pressed'), 'true');
+      const list = f.doc.getElementById('torrent_tags_list');
+      const links = list.querySelectorAll(':scope > li > a');
+      const [recording, coast] = links, last = links[links.length - 1];
+      const editor = f.doc.querySelector('.epc-detail-tag-actions');
+      const picks = editor.querySelectorAll('.epc-detail-highlight-quick button');
+      assert.deepEqual([...picks].map(button => button.textContent), ['Hated', 'Disliked', 'Liked']);
+      assert.equal(editor.querySelector('select'), null);
       assert.equal(recording.style.getPropertyValue('--epc-tag-background'), '#805566');
-      pick('coast');
-      const hated = editor.querySelector('[data-highlight=hated]');
-      assert.equal(hated.textContent, 'Hated');
-      hated.focus(); hated.click();
+      const hated = picks[0];
+      hated.click();
+      assert.equal(hated.getAttribute('aria-pressed'), 'true');
+      assert.equal(list.querySelectorAll('.epc-detail-tag-target').length, tags.length);
+      assert.ok(coast.parentElement.matches('[data-ep-low-priority-tag]'));
+      assert.equal(list.hasAttribute('data-ep-tags-expanded'), false);
+      editor.querySelector('.epc-detail-highlight-toolbar > button').click();
+      assert.notEqual(f.win.getComputedStyle(coast.parentElement).display, 'none');
+      assert.equal(f.win.getComputedStyle(coast).display, 'none');
+      const coastTarget = coast.nextElementSibling;
+      coastTarget.focus(); coastTarget.click();
+      last.nextElementSibling.click();
       assert.equal(coast.dataset.epTagTone, 'hated');
-      assert.equal(f.doc.activeElement.getAttribute('aria-pressed'), 'true');
+      assert.equal(last.dataset.epTagTone, 'hated');
+      assert.equal(f.doc.activeElement, coastTarget);
+      assert.equal(coastTarget.getAttribute('aria-label'), 'coast, highlighted as Hated');
       assert.equal(f.storage.get('ep.settings').cautionTags, 'field.recording');
-      assert.equal(f.storage.get('ep.settings').tagCategories.find(group => group.id === 'hated').tags, 'coast');
+      assert.equal(f.storage.get('ep.settings').tagCategories.find(group => group.id === 'hated').tags, 'coast night.photography');
       assert.equal(f.storage.get('nseTaglist'), 'blocked');
+
+      const [undo, done] = editor.querySelectorAll('.epc-detail-highlight-session button');
+      done.click();
+      assert.equal(f.doc.activeElement, hated);
+      assert.notEqual(f.win.getComputedStyle(coast).display, 'none');
+      assert.equal(coast.getAttribute('href'), '#coast');
+      assert.equal(list.querySelector('.epc-detail-tag-target'), null);
+      undo.click();
+      assert.equal(last.hasAttribute('data-ep-tag-tone'), false);
+      assert.equal(coast.dataset.epTagTone, 'hated');
+
+      const more = editor.querySelector('[aria-controls=epc-detail-highlight-more]');
+      more.click();
+      const loved = editor.querySelector('.epc-detail-highlight-more [data-highlight=loved]');
+      loved.click();
+      assert.equal(more.getAttribute('aria-expanded'), 'false');
+      assert.equal(f.doc.activeElement, more);
+      coast.nextElementSibling.click();
+      assert.equal(coast.dataset.epTagTone, 'loved');
       const clear = editor.querySelector('[data-highlight=clear]');
-      clear.focus(); clear.click();
+      clear.click();
+      coast.nextElementSibling.click();
       assert.equal(coast.hasAttribute('data-ep-tag-tone'), false);
-      assert.equal(f.doc.activeElement, select);
-      select.dispatchEvent(new f.win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      assert.equal(editor.open, false);
-      assert.equal(f.doc.activeElement, summary);
+      undo.click();
+      assert.equal(coast.dataset.epTagTone, 'loved');
+      coast.nextElementSibling.dispatchEvent(new f.win.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      assert.equal(clear.getAttribute('aria-pressed'), 'false');
+      assert.equal(list.querySelector('.epc-detail-tag-target'), null);
+      assert.equal(f.doc.activeElement, clear);
       assert.equal(f.errors.length, 0, f.errors.join('\n'));
     } finally { f.close(); }
   });

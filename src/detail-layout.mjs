@@ -151,7 +151,10 @@ export class DetailLayout {
   sync() {
     const { app } = this;
     if (!this.torrentID || app.doc.readyState === 'loading') return;
-    if (app.settings.reformatDetailPages && this.previewSection?.isConnected && this.root.contains(this.previewSection) &&
+    const { reformatDetailPages } = app.settings;
+    if (!reformatDetailPages) this.reviewingOriginal = false;
+    const reformat = reformatDetailPages && !this.reviewingOriginal;
+    if (reformat && this.previewSection?.isConnected && this.root.contains(this.previewSection) &&
         this.descriptionBox.contains(this.description) &&
         [...this.originalSections].every(section => this.root.contains(section))) return;
     this.dispose();
@@ -162,9 +165,13 @@ export class DetailLayout {
     const main = root?.querySelector(':scope > .main_column');
     const description = main?.querySelector('#descbox');
     const descriptionBox = description?.closest('.box');
-    const supported = !!table && descriptionBox?.parentElement === main;
+    const supported = !!table && !!descriptionBox && descriptionBox.parentElement === main;
     if (this.toggleRow) this.toggleRow.hidden = !supported;
-    if (!supported || !app.settings.reformatDetailPages) return;
+    if (this.reviewButton) {
+      this.reviewButton.hidden = !supported || !reformatDetailPages;
+      this.reviewButton.textContent = this.reviewingOriginal ? 'Review reformatted' : 'Review original';
+    }
+    if (!supported || !reformat) return;
 
     this.root = root;
     this.panelRoot = root;
@@ -207,6 +214,11 @@ export class DetailLayout {
     });
     app.scheduleHealth();
     applyWorkspaceTheme(app, [this.fileLists, this.linksPanel]);
+  }
+
+  toggleReview() {
+    this.reviewingOriginal = !this.reviewingOriginal;
+    this.sync();
   }
 
   mountFiles(top, table) {

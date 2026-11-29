@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { resultTitleLink } from './result-tools.mjs';
+import { gridCardActions, removeGridCardAction, resultTitleLink } from './result-tools.mjs';
 import { companionIcon } from './workspace.mjs';
 import { setSettingHelp } from './setting-help.mjs';
 
@@ -272,8 +272,7 @@ export class ResultGrid {
         this.decorateRows(table.querySelectorAll('tr.torrent'), labels);
       }
       for (const cell of this.cells) if (!cell.isConnected && !app.detachedFilterRows.has(cell.closest('tr'))) {
-        for (const link of cell.querySelectorAll('[data-ep-grid-title]')) delete link.dataset.epGridTitle;
-        delete cell.dataset.epGridCell; delete cell.dataset.epGridLabel; this.cells.delete(cell);
+        this.clearCell(cell);
       }
       this.syncListColumns(grid);
     });
@@ -309,13 +308,39 @@ export class ResultGrid {
     for (const row of rows) {
       const link = resultTitleLink(row), title = link?.closest('td');
       if (link) link.dataset.epGridTitle = '';
-      let column = 0;
+      let column = 0, hasDetails = false;
       for (const cell of row.cells) {
-        cell.dataset.epGridCell = cell === title ? 'title' : cell.matches('.cats_col,.cats_cols') ? category : 'meta';
+        const kind = cell === title ? 'title' : cell.matches('.cats_col,.cats_cols') ? category : 'meta';
+        cell.dataset.epGridCell = kind;
         cell.dataset.epGridLabel = labels[column] || (row.cells.length === fallback.length ? fallback[column] : '');
         column += cell.colSpan; this.cells.add(cell);
+        if (!hasDetails && (kind === 'meta' || kind === 'category') && !cell.matches('.hidden,[hidden]') &&
+            (cell.childElementCount || cell.textContent.trim())) hasDetails = true;
       }
+      if (link) this.syncDetails(link, title, hasDetails);
     }
+  }
+  syncDetails(link, title, hasDetails) {
+    const { app } = this;
+    let control = title.querySelector('.epc-grid-card-actions > .epc-grid-details-toggle');
+    if (!hasDetails) { removeGridCardAction(control); return; }
+    if (!control) {
+      control = app.button('Details', () => {
+        control.setAttribute('aria-expanded', String(control.getAttribute('aria-expanded') !== 'true'));
+        app.media.invalidateLayout();
+      });
+      control.className = 'epc-root epc-grid-details-toggle';
+      control.setAttribute('aria-expanded', 'false');
+      const actions = gridCardActions(app, link);
+      const tags = actions.querySelector(':scope > .epc-grid-tag-cue');
+      if (tags) tags.after(control); else actions.prepend(control);
+    }
+    control.hidden = app.settings.gridShowDetails;
+  }
+  clearCell(cell) {
+    for (const link of cell.querySelectorAll('[data-ep-grid-title]')) delete link.dataset.epGridTitle;
+    removeGridCardAction(cell.querySelector('.epc-grid-card-actions > .epc-grid-details-toggle'));
+    delete cell.dataset.epGridCell; delete cell.dataset.epGridLabel; this.cells.delete(cell);
   }
   release(table) {
     table.classList.remove('epc-result-grid'); table.style.removeProperty('--epc-grid-width'); this.tables.delete(table);
@@ -327,8 +352,7 @@ export class ResultGrid {
       delete row.dataset.epGridHeader; this.headings.delete(row);
     }
     for (const cell of this.cells) if (!cell.isConnected || cell.closest('table') === table) {
-      for (const link of cell.querySelectorAll('[data-ep-grid-title]')) delete link.dataset.epGridTitle;
-      delete cell.dataset.epGridCell; delete cell.dataset.epGridLabel; this.cells.delete(cell);
+      this.clearCell(cell);
     }
   }
   dispose() {

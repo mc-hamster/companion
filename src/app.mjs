@@ -12,7 +12,7 @@ import { CollageQuickAdd } from './collage-quick-add.mjs';
 import { OnboardingController } from './onboarding.mjs';
 import { PersistentImageCache, cacheBytes, cacheActivityWindows } from './image-cache.mjs';
 import { createSavedSearchEditor } from './search-editor.mjs';
-import { VersionGroups, TagHighlights } from './result-tools.mjs';
+import { resultTitleLink, VersionGroups, TagHighlights } from './result-tools.mjs';
 import { TagHighlightManager } from './tag-highlight-manager.mjs';
 import { ResultGrid, gridCardSizeChoices } from './grid-view.mjs';
 import { DetailLayout, detailImageLink } from './detail-layout.mjs';
@@ -543,6 +543,13 @@ export class CompanionApp {
         styleWorkspaceSwitch(row, control);
         row.hidden = true;
         this.paneButtons.get('settings').before(row);
+        if (detailPage) {
+          const review = this.button('Review original', () => this.detailLayout.toggleReview());
+          review.title = 'Switch the layout for this page only';
+          review.hidden = true;
+          row.after(review);
+          this.detailLayout.reviewButton = review;
+        }
         continue;
       }
       const parent = ['thumbnailSize','previews','reformatDetailPages','resultsView','gridCardWidth','gridSpacing','gridShowDetails','gridShowTags'].includes(key) ? settings : ['backfillMode','backfillPages','groupVersions','showResultHideButton','showFilteredMode'].includes(key)?browsing :
@@ -919,12 +926,6 @@ export class CompanionApp {
     if (previous.previews !== this.settings.previews) {
       this.preview.dispose(); this.preview = new PreviewController(this); this.preview.build();
       this.preview.scan(this.doc.getElementById('content') || this.doc.body);
-      for (const record of this.media.thumbnails.values()) {
-        const definition = this.media.definitions.get(record.link?.dataset.epOverlay);
-        if (definition) this.preview.bind(record.element.querySelector('button'), {
-          ...definition, title: this.preview.titleOf(record.link), href: record.link.href
-        });
-      }
     }
     this.media.updateSettings(previous);
     this.preview.position();
@@ -1737,7 +1738,8 @@ export class PageMedia {
         const name = 'epc-category-' + value, wanted = value === settings.categoryDisplay;
         if (row.classList.contains(name) !== wanted) row.classList.toggle(name, wanted);
       }
-      const grid = row.closest('table')?.classList.contains('epc-result-grid');
+      const grid = !!row.closest('table')?.classList.contains('epc-result-grid');
+      this.syncThumbnailTrigger(record, grid);
       if (!this.coverAutoplayEnabled(record)) this.stopGridGif(record);
       const entry = record.lastEntry, usable = ['ready', 'partial'].includes(record.state);
       const changedLayout = settings.resultsView !== previous.resultsView;
@@ -2092,31 +2094,69 @@ export class PageMedia {
     const name = link.dataset.epOverlay || link.getAttribute('onmouseover')?.match(/\boverlay\d+/)?.[0];
     const definition = this.definitions.get(name); if (!definition) return;
     const cell = link.closest('td'); if (!cell) return;
+    const grid = !!row.closest('table')?.classList.contains('epc-result-grid');
     const category = row.querySelector('td.cats_col,td.cats_cols');
     const inCategory = this.app.settings.resultsView !== 'grid' && this.app.settings.thumbnailPlacement === 'category' && category &&
       !this.app.storage.get('nseHideCategoryIconsEnabled', false);
     const host = this.app.node('span', null, 'epc-thumbnail');
     host.style.setProperty('--epc-thumb-size', this.app.settings.thumbnailSize + 'px');
-    const button = this.app.button('', () => this.app.preview.showFor(button, { pin: true }), 'Open image preview');
-    button.className = 'epc-thumb-button';
-    button.title = 'Hover to enlarge. Click for preview controls.';
     const image = this.app.node('img'); image.alt = ''; image.decoding = 'async'; image.draggable = false;
     const status = this.app.node('span', 'Waiting', 'epc-thumb-status');
-    button.append(image, status); host.append(button);
     if (inCategory) category.append(host); else cell.prepend(host);
     const categoryClass = 'epc-category-' + this.app.settings.categoryDisplay;
     if (!row.classList.contains(categoryClass)) row.classList.add(categoryClass);
     const original = fullSizeURL(canonicalImageURL(definition.src));
     host.toggleAttribute('data-ep-grid-gif', coverMayAnimate(definition.src));
-    const record = { element: host, row, image, status, link, source: definition.src, original, state: 'deferred', unsubscribe: null };
+    const record = { element: host, row, image, status, link, name, source: definition.src, original, state: 'deferred', unsubscribe: null };
     this.thumbnails.set(row, record);
     this.indexThumbnail(record);
     this.invalidateLayout();
-    // Hover offers a temporary enlargement; clicking either image opens controls.
-    this.app.preview.bind(button, { ...definition, title: this.app.preview.titleOf(link), href: link.href });
+    this.syncThumbnailTrigger(record, grid);
+  }
+  syncThumbnailTrigger(record, grid) {
+    const { app } = this, { preview } = app;
+    const previous = record.trigger;
+    const retainPin = preview.pinned && preview.anchor === previous;
+    if (record.grid !== grid) {
+      const title = grid && resultTitleLink(record.row);
+      const url = title && new URL(title.href);
+      const href = url?.origin === this.win.location.origin && url.pathname === '/torrents.php' &&
+        !url.username && !url.password ? url.href : '';
+      const trigger = href ? app.node('a') : app.button('', () => app.preview.showFor(trigger, { pin: true }), 'Open image preview');
+      trigger.className = 'epc-thumb-button';
+      if (previous) {
+        preview.unbind(previous);
+        trigger.append(...previous.childNodes);
+        previous.replaceWith(trigger);
+      } else {
+        trigger.append(record.image, record.status);
+        record.element.append(trigger);
+      }
+      record.pinButton?.remove();
+      record.pinButton = null;
+      if (href) {
+        trigger.href = href;
+        trigger.setAttribute('aria-label', 'Open torrent: ' + preview.titleOf(title));
+        const pin = app.button('Pin preview', () => {
+          app.preview.showFor(trigger, { pin: true });
+          if (app.preview.pinned && app.preview.anchor === trigger) app.preview.element.focus({ preventScroll: true });
+        });
+        pin.className = 'epc-grid-cover-pin';
+        record.element.append(pin);
+        record.pinButton = pin;
+      } else trigger.title = 'Hover to enlarge. Click for preview controls.';
+      record.grid = grid;
+      record.trigger = trigger;
+    }
+    const trigger = record.trigger;
+    if (preview.bound.has(trigger)) return;
+    preview.bind(trigger, { ...this.definitions.get(record.name), title: preview.titleOf(record.link),
+      href: trigger.href || record.link.href, gridCover: trigger.localName === 'a' });
+    if (retainPin) preview.showFor(trigger, { pin: true });
   }
   removeThumbnail(record) {
     this.stopGridGif(record);
+    this.app.preview.unbind(record.trigger);
     this.thumbnails.delete(record.row);
     this.unindexThumbnail(record);
     record.unsubscribe?.(); this.intersection?.unobserve(record.element); this.near.delete(record.element);
@@ -2602,6 +2642,8 @@ export class PreviewController {
     this.title = this.app.node('strong');
     heading.append(this.title, this.app.button('Close', () => this.hide(true)));
     this.frame = this.app.node('div', null, 'epc-preview-frame');
+    this.imageLink = this.app.node('a', null, 'epc-preview-image-link');
+    this.imageLink.addEventListener('contextmenu', event => this.gridPinMenu(event, this.anchor));
     this.image = this.fallbackImage = this.app.node('img'); this.image.alt = ''; this.image.decoding = 'async';
     this.image.draggable = false;
     this.image.hidden = true; this.frame.append(this.image);
@@ -2631,6 +2673,7 @@ export class PreviewController {
       this.deferHide();
     });
     this.frame.addEventListener('click', event => {
+      if (this.metadata?.gridCover) return;
       if (this.open && this.zoom) {
         this.showFor(this.anchor, { pin: true });
         if (this.metadata?.galleryImage) this.element.focus({ preventScroll: true });
@@ -2878,7 +2921,7 @@ export class PreviewController {
     this.clearPendingImage();
     if (!this.fallbackImage) return;
     // Detached pool images retain their successful pixels for the next hover.
-    if (this.image !== this.fallbackImage) this.frame.replaceChildren(this.fallbackImage);
+    if (this.image !== this.fallbackImage) this.image.replaceWith(this.fallbackImage);
     this.image = this.fallbackImage; this.image.removeAttribute('src'); this.image.hidden = true;
     delete this.image.dataset.epImageSource;
   }
@@ -2888,7 +2931,7 @@ export class PreviewController {
     const previousFit = upgradingGallery && this.galleryFitScale();
     const anchor = previousFit ? this.galleryZoomAnchor() : null;
     image.alt = ''; image.draggable = false; image.hidden = false;
-    if (this.image !== image) this.frame.replaceChildren(image);
+    if (this.image !== image) this.image.replaceWith(image);
     this.image = image;
     if (previousFit) {
       const fit = this.galleryFitScale();
@@ -2997,6 +3040,8 @@ export class PreviewController {
         this.inside = false; this.hide(); return;
       }
       if (this.open && this.zoom && this.anchor === link && ['pointerleave', 'pointercancel'].includes(event.type)) {
+        const pin = metadata.gridCover && event.relatedTarget?.closest?.('.epc-grid-cover-pin');
+        if (pin && pin.parentElement === link.parentElement) { this.hide(); return; }
         const rect = this.element.getBoundingClientRect();
         // The enlarged image overlaps its trigger. On leaving the small image,
         // it can receive the pointer and be clicked without blocking the trigger.
@@ -3008,11 +3053,17 @@ export class PreviewController {
       }
       this.deferHide();
     };
-    item.events = clickOnly ? [] : [['pointerenter', enter], ['pointerleave', leave], ['pointercancel', leave],
-      ...(item.thumbnail ? [['focus', enter], ['blur', leave]] : [['contextmenu', () => {
-        if (this.hoveredTrigger === link) { this.win.clearTimeout(this.showTimer); this.hoveredTrigger = null; }
-        if (this.titleHover && this.anchor === link) this.hide();
-      }]])];
+    item.events = [];
+    if (!clickOnly) {
+      item.events.push(['pointerenter', enter], ['pointerleave', leave], ['pointercancel', leave]);
+      if (!item.thumbnail) {
+        item.events.push(['contextmenu', () => {
+          if (this.hoveredTrigger === link) { this.win.clearTimeout(this.showTimer); this.hoveredTrigger = null; }
+          if (this.titleHover && this.anchor === link) this.hide();
+        }]);
+      } else if (!metadata.gridCover) item.events.push(['focus', enter], ['blur', leave]);
+    }
+    if (metadata.gridCover) item.events.push(['contextmenu', event => this.gridPinMenu(event, link)]);
     if (metadata.galleryImage) {
       const enlarge = event => {
         if (event.defaultPrevented || event.button || event.shiftKey || event.metaKey || event.ctrlKey || event.altKey ||
@@ -3033,6 +3084,24 @@ export class PreviewController {
     for (const [event, listener, capture] of item.events) link.addEventListener(event, listener, capture);
     link.removeAttribute('onmouseover'); link.removeAttribute('onmouseout');
     this.bound.set(link, item);
+  }
+  gridPinMenu(event, link) {
+    if (event.defaultPrevented || event.button !== 2 || event.shiftKey || !link) return;
+    event.preventDefault();
+    if (this.pinned && this.anchor === link) this.hide(true);
+    else this.showFor(link, { pin: true });
+  }
+  syncImageLink(href, title) {
+    const link = this.imageLink;
+    if (href) {
+      link.href = href;
+      link.setAttribute('aria-label', 'Open torrent: ' + title);
+      link.tabIndex = this.zoom ? -1 : 0;
+      if (link.parentElement !== this.frame) {
+        this.frame.append(link);
+        link.append(this.image);
+      }
+    } else if (link.parentElement === this.frame) link.replaceWith(this.image);
   }
   galleryMetadata(image) {
     const base = this.win.location.href;
@@ -3069,7 +3138,7 @@ export class PreviewController {
     const titleHover = this.titleHover = !item.thumbnail && !this.pinned && !options.keyboard;
     this.element.dataset.mode = this.zoom ? 'zoom' : titleHover ? 'tooltip' : 'controls';
     this.element.toggleAttribute('data-ep-gallery-preview', !!galleryImage);
-    this.element.setAttribute('role', this.zoom || titleHover ? 'tooltip' : 'dialog');
+    this.element.setAttribute('role', this.zoom && !metadata.gridCover || titleHover ? 'tooltip' : 'dialog');
     this.heading.hidden = this.actions.hidden = this.zoom || titleHover;
     this.summary.hidden = this.zoom || !!galleryImage && !metadata.summary;
     this.element.style.pointerEvents = titleHover || !this.pinned && this.hoveredTrigger === link ? 'none' : '';
@@ -3086,6 +3155,7 @@ export class PreviewController {
     const href = metadata.href && new URL(metadata.href, this.win.location.href);
     this.details.hidden = !href || href.origin !== this.win.location.origin || href.searchParams.get('action') === 'download';
     if (!this.details.hidden) this.details.href = href.href;
+    this.syncImageLink(metadata.gridCover && !this.details.hidden ? href.href : '', metadata.title);
     const source = galleryImage ? (this.pinned ? metadata.original : metadata.src) :
       (this.pinned || this.zoom ? fullSizeURL(metadata.src) : metadata.src);
     // If the same image already has a usable inline thumbnail, keep it visible
@@ -3215,7 +3285,8 @@ export class PreviewController {
   }
   pin() {
     if (!this.anchor) return;
-    if (this.pinned && (!this.anchor.isConnected || this.anchor.closest('.hidden:not(.epc-revealed),[hidden],.epc-filter-hidden,.epc-version-hidden'))) { this.hide(true); return; }
+    if (this.pinned && (this.metadata?.gridCover || !this.anchor.isConnected ||
+        this.anchor.closest('.hidden:not(.epc-revealed),[hidden],.epc-filter-hidden,.epc-version-hidden'))) { this.hide(true); return; }
     this.pinned = !this.pinned; this.showFor(this.anchor, { pin: this.pinned });
   }
   retry() { if (this.anchor) this.showFor(this.anchor, { force: true, pin: this.pinned }); }
@@ -3228,9 +3299,13 @@ export class PreviewController {
       const width = viewport?.width || this.win.innerWidth, height = viewport?.height || this.win.innerHeight;
       const offsetX = viewport?.offsetLeft || 0, offsetY = viewport?.offsetTop || 0, pad = 12;
       const gallery = this.metadata?.galleryImage, preferred = this.app.settings.previewWidth;
-      const desiredWidth = gallery ? (this.pinned ? Math.max(760, preferred * 1.5) : Math.min(preferred, width * .65)) :
+      const anchor = (this.metadata?.cover || this.anchor)?.getBoundingClientRect();
+      const gridHover = this.zoom && this.metadata?.gridCover && anchor?.width > 0;
+      const desiredWidth = gridHover ? Math.max(preferred, anchor.width * 1.18) :
+        gallery ? (this.pinned ? Math.max(760, preferred * 1.5) : Math.min(preferred, width * .65)) :
         (this.pinned ? Math.max(600, preferred) : this.titleHover ? Math.min(350, preferred) : preferred);
       const popupWidth = Math.max(180, Math.min(desiredWidth, width - pad * 2));
+      if (gridHover && popupWidth < anchor.width * 1.12) { this.hide(); return; }
       const popupHeight = Math.max(120, height - pad * 2);
       const style = this.element.style;
       const assignments = { width: popupWidth + 'px', maxHeight: popupHeight + 'px' };
@@ -3242,13 +3317,17 @@ export class PreviewController {
       const frameHeight = Math.max(60, imageSpace) + 'px';
       if (this.frame.style.maxHeight !== frameHeight) this.frame.style.maxHeight = frameHeight;
       this.layoutGalleryZoom();
-      const anchor = (this.metadata?.cover || this.anchor)?.getBoundingClientRect();
       const rect = this.element.getBoundingClientRect();
       let left = this.pinned ? offsetX + (width - rect.width) / 2 :
         this.zoom ? (anchor?.left ?? pad) - 6 : this.point?.x + 12 || anchor?.right + 10 || pad;
       let top = this.pinned ? offsetY + pad :
         this.zoom ? (anchor?.top ?? pad) - 6 : this.point?.y + 12 || anchor?.bottom + 10 || pad;
-      if (!this.zoom && top + rect.height > offsetY + height - pad && anchor) top = anchor.top - rect.height - pad;
+      if (gridHover) {
+        const leftSpace = anchor.left - offsetX - pad, rightSpace = offsetX + width - pad - anchor.right;
+        if (rect.width <= Math.max(leftSpace, rightSpace)) left = rightSpace >= leftSpace ? anchor.right : anchor.left - rect.width;
+        else if (rect.height <= anchor.bottom - offsetY - pad) top = anchor.bottom - rect.height;
+        else { this.hide(); return; }
+      } else if (!this.zoom && top + rect.height > offsetY + height - pad && anchor) top = anchor.top - rect.height - pad;
       left = Math.max(offsetX + pad, Math.min(left, offsetX + width - rect.width - pad));
       top = Math.max(offsetY + pad, Math.min(top, offsetY + height - rect.height - pad));
       if (style.left !== left + 'px') style.left = left + 'px';

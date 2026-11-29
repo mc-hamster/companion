@@ -35,7 +35,8 @@ export function fixtureHTML(rows = rowHTML(1) + rowHTML(2), extra = '') {
     '<a class="pager_prev" href="/torrents.php?page=1">Previous</a><a class="pager_next" href="/torrents.php?page=3">Next</a>' +
     '</div></div></body></html>';
 }
-export function detailFixtureHTML({ collages = true, comments = true, cover = true, editions = [[41, '1080p'], [42, '2160p']] } = {}) {
+export function detailFixtureHTML({ collages = true, comments = true, cover = true, editions = [[41, '1080p'], [42, '2160p']],
+  tags = ['field.recording', 'coast'] } = {}) {
   const fileRow = (id, quality) => `<tr class="group_torrent"><td>${quality}</td></tr><tr class="torrentdetails"><td>
     <div class="linkbox"><a href="#" onclick="show_files('${id}');return false;">View Filelist</a></div>
     <div class="hidden" id="files_${id}"><table class="filelist"><tr><th>File</th><th>Size</th></tr>
@@ -56,7 +57,8 @@ export function detailFixtureHTML({ collages = true, comments = true, cover = tr
       <div>sort by <button type="button">uses</button> <button type="button">score</button> <button type="button">az</button></div>
       Please vote for tags based <a href="#tag-rules"><strong class="important_text">only</strong></a> on their appropriateness for this upload.
     </div>
-    <ul id="torrent_tags_list" class="stats nobullet"><li><a href="#field-recording">field.recording</a></li><li><a href="#coast">coast</a></li></ul></div></div>
+    <ul id="torrent_tags_list" class="stats nobullet">${tags.map(tag => '<li><a href="#' +
+      encodeURIComponent(tag.replaceAll('.', '-')) + '">' + escapeHTML(tag) + '</a></li>').join('')}</ul></div></div>
     <div class="middle_column"><div class="head"><strong>Torrent information</strong></div>
     <table class="torrent_table">${editions.map(([id, quality]) => fileRow(id, quality)).join('')}</table>
     ${collages ? '<div class="head"><strong>Collages</strong></div><table id="personal_collages"><tr><td><a href="/collage/8">Coastal walks</a></td></tr></table>' : ''}

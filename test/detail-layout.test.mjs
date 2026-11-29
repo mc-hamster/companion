@@ -41,6 +41,43 @@ test('Getting started saves the same opt-in used by the detail toolbar', async t
   assert.equal(reopened.doc.querySelector('.epc-detail-preview'), null);
 });
 
+test('reviewing the original layout leaves the toolbar switch and other torrent pages reformatted', async t => {
+  const { app, doc, storage } = await openDetail(t);
+  const toggle = app.controls.get('reformatDetailPages');
+  const review = app.detailLayout.reviewButton;
+  const root = doc.querySelector('.details');
+  const description = doc.querySelector('#descbox');
+  const reply = doc.querySelector('#quickpostform textarea');
+  reply.value = 'An unfinished reply';
+  assert.equal(review.hidden, true);
+
+  toggle.click();
+  assert.equal(review.hidden, false);
+  review.focus();
+  review.click();
+  assert.equal(review.textContent, 'Review reformatted');
+  assert.equal(doc.activeElement, review);
+  assert.equal(root.hasAttribute('data-ep-detail-layout'), false);
+  assert.equal(description.closest('[data-ep-detail-original-hidden]'), null);
+  assert.equal(toggle.checked, true);
+  assert.equal(storage.get('ep.settings').reformatDetailPages, true);
+
+  const other = await openDetail(t, { path: '/torrents.php?id=43', storage });
+  assert.ok(other.doc.querySelector('[data-ep-detail-layout]'));
+  review.click();
+  assert.equal(review.textContent, 'Review original');
+  assert.equal(root.hasAttribute('data-ep-detail-layout'), true);
+  assert.equal(doc.querySelector('#quickpostform textarea'), reply);
+  assert.equal(reply.value, 'An unfinished reply');
+
+  review.click();
+  toggle.click();
+  assert.equal(review.hidden, true);
+  toggle.click();
+  assert.equal(review.textContent, 'Review original');
+  assert.equal(root.hasAttribute('data-ep-detail-layout'), true);
+});
+
 test('the detail layout is opt-in, applies immediately, and restores native markup when disabled', async t => {
   const html = detailFixtureHTML().replace('<table id="personal_collages">',
     '<table id="personal_collages"><tr class="colhead"><td>Collage name</td><td># torrents</td></tr>');
