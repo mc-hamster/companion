@@ -1,5 +1,7 @@
 # Validation
 
+Version 2.16.24 gives Grid’s **Tags** and **Details** controls matching disclosure arrows and aligns their heights and labels. Local fixtures verified both controls in desktop Chrome and Firefox and in Chrome’s touch emulation at 412 CSS pixels. All 485 automated checks pass.
+
 Version 2.16.22 passes 482 automated checks. Grouped results stack the resolution, the staff-verification check when present, and the native blue download glyph in the site’s usual download slot. Local Chromium fixtures used Luminance’s icon stylesheet and font. List showed the original spacing between the download and bookmark icons, and Grid at 360 CSS pixels downloaded the selected 2160p version directly. [Luminance icon styles](https://github.com/Empornium/Luminance/blob/23b568c157a58f36305cf447a3617bf2e4a2ca2e/public/static/styles/icons.css)
 
 Version 2.16.21 passes 482 automated checks. Grouped List and Grid results offer inline downloads from highest to lowest resolution. Local Chromium showed the inline rows in desktop List and in Grid at 360 CSS pixels. Selecting the 2160p icon used its original download link. Automated checks cover mixed resolution labels, backfill, filtering, and cancellation when a version needs a detail-page lookup.
