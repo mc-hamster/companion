@@ -1,5 +1,13 @@
 # Thumbnail loading changes
 
+## List scroll stability, version 2.16.26
+
+Wide thumbnails originally shrank their square placeholders when the images loaded. If those rows were above the viewport, Chromium's scroll anchoring adjusted the scroll offset while the user was still scrolling. Animated Covers could also resize a row when playback switched between a thumbnail and an original with a different aspect ratio. List now reserves a square slot at the configured size and fits the thumbnail or original proportionally inside it.
+
+To exercise this in Chrome, run `node test/server.mjs`, open [the slow-thumbnail fixture](http://127.0.0.1:8765/torrents.php?bench=scroll), and scroll into the List before the first thumbnails finish. The fixture has 50 results and deliberately delays the thumbnail responses.
+
+In a separate 50-row Chrome 158 comparison, the old List moved 142 px overall from 352 px of downward wheel input because rows above the viewport shrank. The fixed List moved all 352 px without a backward step with hover previews enabled or disabled. In a 35-row playback test with already-loaded thumbnails, switching to taller originals via Animated Covers moved the old List 422 px for the same 352 px input. The fixed List moved 352 px.
+
 ## Adaptive pacing, version 2.8.0
 
 [Automatic host pacing](ADAPTIVE-HOSTS.md) combines a conservative cold start, gradual host-specific growth, local latency/error backoff and persisted advisory limits. Active counters replace repeated cached-entry scans. The 60-trial comparison shows all automatic loads complete, learned constrained hosts stop producing simulated errors, and selected callback work is roughly halved versus fixed limits. Unknown single-host first loads are slower while capacity is learned. The final 800-row pass has zero idle scans and no steady-state Long Tasks; 50-row insertion retains one Long Task. These are local measurements, not live-host capacity or total browser CPU claims. [Raw comparisons](qa/adaptive-hosts-280.json), [CPU](qa/performance-800-280.json).

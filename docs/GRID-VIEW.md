@@ -15,7 +15,7 @@ With the full tag list hidden, open **Tags** on a card to see its original tag l
 
 Use **View options** beside the List and Grid switches. In Grid it offers card size, spacing, title truncation, tags, and details. In List it shows the column choices for tables with recognized column headings. Hidden sortable columns retain a **Sort** link. Changes apply immediately and are included in backups.
 
-Covers fill the card width in both spacing modes. The cover, hover preview, and pinned image link to the torrent. Middle-click any of them to open the torrent in a new tab. Right-click the image to pin or unpin its preview, or choose **Pin preview** on the card. **View options → Spacing → Compact** sets the gap to 10 px in Companion’s Grid and also reduces the borders and gaps in Empornium’s native Cover Art grid. When results are in List view, **Switch to Grid** in Appearance applies the grid settings to those results.
+Covers fill the card width in both spacing modes. The cover and hover preview link to the torrent. Middle-click either image to open the torrent in a new tab. **View options → Spacing → Compact** sets the gap to 10 px in Companion’s Grid and also reduces the borders and gaps in Empornium’s native Cover Art grid. When results are in List view, **Switch to Grid** in Appearance applies the grid settings to those results.
 
 Grid cards warm thumbnails throughout the loaded results, including backfilled rows. List thumbnails, Grid cards, and native Cover Art cards use the original once it has finished loading. Cards with neither image available show **Thumbnail unavailable** if the thumbnail fails. A confirmed missing thumbnail leaves other requests on the same host eligible. Hidden or grouped rows wait, and background tabs pause new requests.
 

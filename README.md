@@ -2,13 +2,13 @@
 
 Make Empornium easier to browse with image previews, filters, saved searches, and more results on one page.
 
-**[Install stable Companion](https://raw.githubusercontent.com/mc-hamster/companion/main/dist/EmporniumCompanion.user.js)** · **[2.16.25](dist/EmporniumCompanion-2.16.25.user.js)**
+**[Install stable Companion](https://raw.githubusercontent.com/mc-hamster/companion/main/dist/EmporniumCompanion.user.js)** · **[2.16.26](dist/EmporniumCompanion-2.16.26.user.js)**
 
 Companion is a small add-on that runs through [Tampermonkey](https://www.tampermonkey.net/) in your browser. You'll need your own Empornium account.
 
 ## What you get
 
-- **Preview before opening.** See thumbnails beside results and hover over them for a larger image. Click a List preview or right-click a Grid cover to pin it.
+- **Preview before opening.** See thumbnails beside results and hover over them for a larger image. Click a List preview to open its controls.
 - **Browse in a grid.** Switch to thumbnail cards. Open an image preview to see a larger version. Choose card width in Settings or Getting started.
 - **Filter and recognize results.** Filter by tags, titles, or uploaders. Highlight tags with named colors and browse results in a category.
 - **Compare versions at a glance.** Similar releases appear together. The download icons stack in their usual spot beside the result, with the highest resolution first. Use **Show version details** to see the original results.
@@ -43,13 +43,13 @@ In **Filters → Conditional rules**, choose **Add a rule** to combine tags, tit
 
 Enable **Use keyboard shortcuts** during setup, or find the toggle and key mappings under **Settings → Advanced settings → Keyboard & menus**.
 
-Click **Grid** above the results to switch to thumbnail cards. **List** switches back. Open **View options** beside the layout switch to choose the card size, spacing, title truncation, tags, and details in Grid or the visible columns in List. Hover over a thumbnail or click its preview button to load the larger image. Your layout is remembered across visits.
+Click **Grid** above the results to switch to thumbnail cards. **List** switches back. Open **View options** beside the layout switch to choose the card size, spacing, title truncation, tags, and details in Grid or the visible columns in List. Hover over a thumbnail to load the larger image. Your layout is remembered across visits.
 
 Grid covers fill the card width. Set **View options → Spacing → Compact** to bring cards closer together. Use **Animated Covers** beside **Show filtered** in the toolbar to play covers as they come into view. The switch starts off and saves one preference for both List and Grid. List playback shows inline covers. Companion preloads covers using its image cache and respects your system's reduced-motion preference.
 
 Hover over, focus, or tap the small gauge beside the Companion name to see load progress for thumbnails, cover playback, previews, other images, and additional result pages. The percentage counts finished items. The breakdown separates ready, partial, and failed loads and marks tasks whose totals are unknown.
 
-Grid titles show up to two lines by default. Turn off **View options → Truncate titles** to show full titles. Open **Details** on a card to see its stats, uploader, and category. Enable **Settings → Appearance → Show details in grid cards** to show details on every card. Click a cover or its preview to open the torrent, or middle-click to open it in a new tab. Right-click the image or choose **Pin preview** to keep the preview open.
+Grid titles show up to two lines by default. Turn off **View options → Truncate titles** to show full titles. Open **Details** on a card to see its stats, uploader, and category. Enable **Settings → Appearance → Show details in grid cards** to show details on every card. Click a cover or its preview to open the torrent, or middle-click to open it in a new tab.
 
 On a torrent page, choose a category beside **Tags**, then tap each tag you want to highlight. **More** shows the remaining categories, and **Clear highlight** lets you remove highlights the same way. Changes save as you go. Use **Undo** to reverse the last edit and **Done** to return to browsing. Open **Tags** on a Grid card to see its tags and assign highlights, or right-click a tag and choose **Highlight as**. Use **Filters → Tag highlights** to edit categories and browse their matches among loaded results.
 

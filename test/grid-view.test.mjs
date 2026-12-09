@@ -323,7 +323,8 @@ test('grid warms all 50 thumbnails and only requests an original when a preview 
     await settle();
     assert.equal(f.clock.images.length, 50);
 
-    last.element.querySelector('button').click();
+    last.trigger.dispatchEvent(new f.win.MouseEvent('pointerenter'));
+    await until(() => f.clock.images.length === 51);
     assert.match(f.clock.images[50]?.src, /grid-50\.jpg$/);
     assert.match(last.image.src, /grid-50\.th\.jpg$/);
     f.clock.images[50].succeed(1200, 800);
@@ -347,11 +348,17 @@ test('a full image loaded in List fills its Grid card without another thumbnail 
       get() { return this.getAttribute('src') === original ? 960 : 0; }
     });
     loaded.dispatchEvent(new f.win.Event('load'));
+    loaded.closest('button').click();
+    const popup = f.doc.querySelector('.epc-preview');
+    assert.equal(popup.hidden, false);
 
     clickText(f.doc.querySelector('.epc-toolbar'), 'Grid');
     await until(() => thumb()?.getAttribute('src') === original);
+    assert.equal(popup.hidden, true);
     assert.equal(f.doc.querySelector('.epc-thumb-status').hidden, true);
-    thumb().closest('.epc-thumbnail').querySelector('.epc-grid-cover-pin').click();
+    const cover = thumb().closest('a');
+    cover.dispatchEvent(new f.win.MouseEvent('pointerenter'));
+    await until(() => f.doc.querySelector('.epc-preview[data-mode="zoom"]:not([hidden])'));
 
     const preview = f.doc.querySelector('.epc-preview-frame img');
     assert.equal(preview.naturalWidth, 960);
@@ -359,7 +366,7 @@ test('a full image loaded in List fills its Grid card without another thumbnail 
   } finally { f.close(); }
 });
 
-test('grid covers, hovered images and pinned images link to the torrent while right-click pins', async () => {
+test('grid covers and hover previews link to the torrent and leave the browser context menu available', async () => {
   const f = await setup({}, { rows: rowHTML(1) });
   try {
     await completedSmall(f);
@@ -367,6 +374,7 @@ test('grid covers, hovered images and pinned images link to the torrent while ri
     const cover = record.image.closest('a[href]');
     const torrent = record.row.querySelector('.fixture-title').href;
     assert.equal(cover.href, torrent);
+    assert.equal(record.element.querySelector('button'), null);
     const rightClick = target => target.dispatchEvent(new f.win.MouseEvent('contextmenu', {
       button: 2, bubbles: true, cancelable: true
     }));
@@ -374,29 +382,19 @@ test('grid covers, hovered images and pinned images link to the torrent while ri
       button: 1, bubbles: true, cancelable: true
     }));
     assert.equal(middleClick(record.image), true);
+    assert.equal(rightClick(record.image), true);
 
     const preview = f.app.preview;
     preview.showFor(cover);
     assert.equal(preview.pinned, false);
     assert.equal(preview.image.closest('a[href]').href, torrent);
     assert.equal(middleClick(preview.image), true);
-    assert.equal(rightClick(preview.image), false);
-    assert.equal(preview.pinned, true);
-    assert.equal(preview.image.closest('a[href]').href, torrent);
-    assert.equal(middleClick(preview.image), true);
-    assert.equal(rightClick(preview.image), false);
+    assert.equal(rightClick(preview.image), true);
+    const pinKey = new f.win.KeyboardEvent('keydown', { key: 'p', bubbles: true, cancelable: true });
+    assert.equal(cover.dispatchEvent(pinKey), true);
+    assert.equal(preview.pinned, false);
+    cover.dispatchEvent(new f.win.MouseEvent('pointerleave', { clientX: 1000, clientY: 1000 }));
     assert.equal(preview.open, false);
-
-    assert.equal(rightClick(record.image), false);
-    assert.equal(preview.pinned, true);
-    preview.pinButton.click();
-    assert.equal(preview.open, false);
-    const pin = record.element.querySelector('.epc-grid-cover-pin');
-    preview.showFor(cover);
-    cover.dispatchEvent(new f.win.MouseEvent('pointerleave', { relatedTarget: pin }));
-    assert.equal(preview.open, false);
-    pin.click();
-    assert.equal(preview.pinned, true);
   } finally { f.close(); }
 });
 
@@ -405,7 +403,7 @@ test('a larger image that loads first fills the card while its small image is st
   try {
     const record = [...f.app.media.thumbnails.values()][0], small = f.clock.images[0];
     assert.match(small.src, /grid-1\.th\.jpg$/);
-    record.element.querySelector('button').click();
+    record.trigger.dispatchEvent(new f.win.MouseEvent('pointerenter'));
     await until(() => f.clock.images.length === 2);
     f.clock.images[1].succeed(1200, 800);
     assert.match(record.image.src, /grid-1\.jpg$/);
@@ -437,7 +435,7 @@ test('grid reuses a cached original when the preview is requested again', async 
       assert.equal(f.clock.images.length, 1);
       const record = [...f.app.media.thumbnails.values()][0];
       Object.defineProperty(record.image, 'naturalWidth', { value: 160 });
-      record.element.querySelector('button').click();
+      record.trigger.dispatchEvent(new f.win.MouseEvent('pointerenter'));
       await until(() => f.clock.images.length === 2);
       assert.match(f.clock.images[1].src, /^data:image\/jpeg/);
       f.clock.images[1].succeed(1200, 800);
@@ -466,7 +464,7 @@ test('missing grid thumbnails leave a placeholder and preserve the requested ori
     f.clock.images[1].fail();
     assert.equal(first.status.textContent, 'Thumbnail unavailable');
     assert.equal(f.clock.images.length, 2);
-    first.element.querySelector('button').click();
+    first.trigger.dispatchEvent(new f.win.MouseEvent('pointerenter'));
     await until(() => f.clock.images.length === 3);
     assert.match(f.clock.images[2]?.src, /grid-1\.jpg$/);
     f.clock.images[2].succeed(960, 540);

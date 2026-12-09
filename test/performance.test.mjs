@@ -97,11 +97,13 @@ test('saving highlight-only preferences leaves media and version membership inta
   } finally { f.close(); }
 });
 
-test('queued and completed thumbnails leave scroll observation while new results still warm', async () => {
+test('thumbnail completion leaves scroll observation and cached positions alone while new results still warm', async () => {
   const f = await setup(undefined, overlayHTML(1, 'https://x.test/a.jpg') + overlayHTML(2, 'https://x.test/b.jpg'), { thumbnailMode: 'supplied', inlineThumbnails: true });
   try {
     assert.equal(f.app.media.near.size, 0); assert.equal(f.clock.images.length, 2);
-    for (const image of f.clock.images) image.succeed();
+    const demand = countMethod(f.app.media, 'demandListener');
+    for (const image of f.clock.images) image.succeed(160, 90);
+    assert.equal(demand.calls, 0);
     f.win.dispatchEvent(new f.win.Event('scroll')); await settle(45);
     assert.equal(f.app.media.near.size, 0); assert.equal(f.clock.images.length, 2);
     f.doc.querySelector('.torrent_table tbody').insertAdjacentHTML('beforeend', rowHTML(3) + overlayHTML(3, 'https://x.test/c.jpg'));

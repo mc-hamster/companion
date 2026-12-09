@@ -120,7 +120,7 @@ export function keyboardShortcutList(app) {
   list.setAttribute('aria-label', 'Keyboard shortcuts');
   for (const [keys, action] of [
     ['Ctrl+S / Cmd+S', 'Save changes in Companion.'],
-    ['P', 'Pin or unpin the open image preview.'],
+    ['P', 'Pin or unpin a title, List thumbnail, Cover Art, or gallery preview.'],
     ['R', 'Retry loading the open image preview.'],
     ['Esc', 'Dismiss a preview, menu, or panel, or cancel a saved-search edit.'],
     ['Shift+F10 / Menu', 'Open the filter menu for the focused tag when tag menus are enabled.'],

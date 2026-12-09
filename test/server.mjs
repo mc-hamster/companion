@@ -102,12 +102,13 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/bench-image-')) {
       const tiny = url.pathname.includes('.th.');
       const id = Number(url.pathname.match(/image-(\d+)/)?.[1]);
+      const delay = tiny && url.searchParams.get('bench') !== 'scroll' ? 100 : id <= 2 ? 3000 : 1200;
       setTimeout(() => {
         if (res.destroyed) return;
         res.setHeader('Content-Type', 'image/svg+xml');
         const asset = svg(tiny ? 'Small thumbnail' : 'Large original');
         res.end(tiny ? asset.replace('width="960" height="540"', 'width="160" height="90"') : asset);
-      }, tiny ? 100 : id <= 2 ? 3000 : 1200);
+      }, delay);
       return;
     }
     if (url.pathname.includes('broken')) { res.writeHead(503); res.end('Simulated unavailable image'); return; }
@@ -187,22 +188,24 @@ const server = http.createServer(async (req, res) => {
   }
   const benchmark = url.searchParams.has('bench');
   if (benchmark) {
-    const baseline = url.searchParams.get('bench') === 'baseline';
-    const ahead = url.searchParams.get('bench') === 'ahead', total = ahead ? 50 : 12;
+    const mode = url.searchParams.get('bench');
+    const baseline = mode === 'baseline', ahead = mode === 'ahead', scroll = mode === 'scroll';
+    const total = ahead || scroll ? 50 : 12;
+    const imageQuery = '?run=' + Date.now() + (scroll ? '&bench=scroll' : '');
     let rows = '', overlays = '';
     for (let i = 1; i <= total; i++) {
       rows += rowHTML(i, { title: 'Result ' + i, tags: 'example.tag' });
-      overlays += overlayHTML(i, origin + '/bench-image-' + i + '.svg?run=' + Date.now(),
-        origin + '/bench-image-' + i + '.th.svg?run=' + Date.now());
+      overlays += overlayHTML(i, origin + '/bench-image-' + i + '.svg' + imageQuery,
+        origin + '/bench-image-' + i + '.th.svg' + imageQuery);
     }
     const html = fixtureHTML(rows, overlays).replace('<head>', '<head><meta charset="utf-8"><title>Thumbnail policy comparison</title>')
       .replace('</head>', '<style>body{font:14px system-ui;background:#f0f3f8;margin:20px;color:#17213a}a{color:#285de0}#search_box,.tags,.username,.pager_prev,.pager_next{display:none}td{padding:5px;border-bottom:1px solid #d5dce8}td:not(:nth-child(2)){display:none}.torrent_table{width:100%}.torrent_icon_container{float:right}.epc-thumbnail{margin-bottom:0}h2{font-size:20px}#fixture-metrics{display:block;background:white;border:1px solid #c8d3e4;padding:12px;margin:12px 0;font-weight:650}' + (ahead ? '.torrent_table td{height:130px}' : '') + '</style>' +
         '<script>const begin=performance.now(),store=new Map();let ready=0;' +
-        'store.set("ep.settings",{thumbnailSize:52,thumbnailMode:"' + (baseline ? 'original' : 'auto') + '",concurrency:' + (baseline ? '2' : '6') + '});store.set("ep.mediaRevision",2);' +
+        'store.set("ep.settings",{thumbnailSize:' + (scroll ? '100' : '52') + ',thumbnailMode:"' + (baseline ? 'original' : 'auto') + '",concurrency:' + (baseline ? '2' : '6') + '});store.set("ep.mediaRevision",2);' +
         'window.GM_getValue=(key,fallback)=>store.has(key)?store.get(key):fallback;window.GM_setValue=(key,value)=>store.set(key,value);window.GM_listValues=()=>[...store.keys()];window.GM_deleteValue=key=>store.delete(key);window.GM_registerMenuCommand=()=>{};window.GM_addStyle=css=>{const s=document.createElement("style");s.textContent=css;document.head.append(s)};' +
         'document.addEventListener("load",e=>{if(e.target.matches?.(".epc-thumbnail img")){ready++;const out=document.getElementById("fixture-metrics");if(out){out.dataset.ready=ready;out.dataset.elapsed=Math.round(performance.now()-begin);out.dataset.scrollAtLoad=window.scrollY;out.textContent="' + (ahead ? 'Long page' : baseline ? 'Original images / 2 slots' : 'Small images / 6 slots') + ': "+ready+"/' + total + ' ready in "+out.dataset.elapsed+" ms"+' + (ahead ? '(window.scrollY===0?" · before scrolling":" · after scrolling")' : '""') + ';}}},true);' +
         '</script><script src="/EmporniumCompanion.js"></script></head>')
-      .replace('<h2>Local test page</h2>', '<h2>' + (ahead ? 'Automatic loading across 50 results' : 'Thumbnail loading comparison') + '</h2><output id="fixture-metrics">Waiting for thumbnails…</output>');
+      .replace('<h2>Local test page</h2>', '<h2>' + (scroll ? 'Scrolling while thumbnails load' : ahead ? 'Automatic loading across 50 results' : 'Thumbnail loading comparison') + '</h2><output id="fixture-metrics">Waiting for thumbnails…</output>');
     res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); res.end(html); return;
   }
   const rows = rowHTML(1, { title: 'A preview that loads normally', tags: 'landscape sample.tag' }) +
