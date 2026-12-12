@@ -101,7 +101,7 @@ export class ResultGrid {
     const { app } = this;
     if (!app.detailLayout?.torrentID) app.toolbarContext.append(this.viewOptions);
     this.gridOptionFields = new Map();
-    for (const [key, label] of [['gridCardWidth', 'Card size'], ['gridSpacing', 'Spacing'], ['gridCoverFit', 'Cover fit'],
+    for (const [key, label] of [['gridCardWidth', 'Card size'], ['gridCoverFit', 'Cover fit'],
       ['gridShowTags', 'Tags'], ['gridTruncateTitles', 'Truncate titles'], ['gridShowDetails', 'Show details']]) {
       const field = app.controls.get(key).cloneNode(true);
       field.removeAttribute('data-setting');
@@ -221,7 +221,6 @@ export class ResultGrid {
     const grid = this.app.settings.resultsView === 'grid';
     for (const [value, button] of this.layoutButtons) button.setAttribute('aria-pressed', String(this.app.settings.resultsView === value));
     if (this.settingsSwitch) this.settingsSwitch.hidden = this.layout.hidden || grid;
-    if (this.settingsGridNote) this.settingsGridNote.hidden = !grid;
     this.gridOptions.hidden = !grid;
     this.viewOptionsButton.hidden = this.layout.hidden || !grid && this.columnOptions.hidden;
     if (this.viewOptionsButton.hidden) this.closeViewOptions();
@@ -234,8 +233,7 @@ export class ResultGrid {
       this.layoutButtons.get('grid').click();
       if (this.settingsSwitch.hidden) app.controls.get('resultsView').focus();
     }), 'Apply the Grid layout to the current results so you can see your card settings.');
-    this.settingsGridNote = app.node('p', 'Grid spacing also applies to the site’s Cover Art grid.');
-    help.append(this.settingsGridNote, this.settingsSwitch);
+    help.append(this.settingsSwitch);
     this.syncControls();
     return help;
   }
@@ -243,7 +241,7 @@ export class ResultGrid {
     const app = this.app, grid = app.settings.resultsView === 'grid';
     if (app.detailLayout?.torrentID) return;
     app.batchDOM(() => {
-      app.doc.documentElement.toggleAttribute('data-ep-compact-cover-grid', app.settings.gridSpacing === 'compact');
+      app.doc.documentElement.toggleAttribute('data-ep-compact-cover-grid', true);
       app.doc.documentElement.toggleAttribute('data-ep-list-autoplay', !grid && app.settings.animatedCovers);
       for (const table of this.tables.keys()) if (!table.isConnected || !grid) this.release(table);
       const candidates = new Set(this.tables.keys());
@@ -256,7 +254,6 @@ export class ResultGrid {
         table.dataset.epGridTruncateTitles = String(app.settings.gridTruncateTitles);
         table.dataset.epGridDetails = String(app.settings.gridShowDetails);
         table.dataset.epGridTags = app.settings.gridShowTags;
-        table.dataset.epGridSpacing = app.settings.gridSpacing;
         table.dataset.epGridCoverFit = app.settings.gridCoverFit;
         table.style.setProperty('--epc-grid-width', app.settings.gridCardWidth + 'px');
         const headings = [...table.querySelectorAll('tr')].find(row => row.querySelector('th') || row.matches('.colhead_dark'));
@@ -348,7 +345,6 @@ export class ResultGrid {
     delete table.dataset.epGridTruncateTitles;
     delete table.dataset.epGridDetails;
     delete table.dataset.epGridTags;
-    delete table.dataset.epGridSpacing;
     delete table.dataset.epGridCoverFit;
     for (const row of this.headings) if (!row.isConnected || row.closest('table') === table) {
       delete row.dataset.epGridHeader; this.headings.delete(row);

@@ -1,5 +1,7 @@
 # Feature mapping
 
+Version 2.17.1 gives Grid cards a fixed 10 px gap and applies compact spacing to Cover Art. The spacing selector has been removed from View options, Settings, and Getting started. [Grid view](GRID-VIEW.md)
+
 Version 2.17.0 adds **Cover fit** and **Tags** to Grid’s **View options** and **Settings → Appearance**. **Fill frame** and **On demand** are the defaults. Choose **Show whole cover** to see the entire image or **Highlighted only** to show highlighted tag links on each card. [Grid view](GRID-VIEW.md)
 
 Version 2.16.18 lets you dismiss the download picker by clicking outside it, choosing **Cancel**, or pressing Escape.

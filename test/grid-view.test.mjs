@@ -41,7 +41,7 @@ test('grid settings validate, retain list by default and use a separate larger c
   const defaults = validateSettings();
   assert.equal(defaults.gridShowTags, 'demand');
   assert.equal(defaults.gridCoverFit, 'fill');
-  assert.equal(defaults.gridSpacing, 'standard'); assert.equal(defaults.animatedCovers, false);
+  assert.equal(defaults.animatedCovers, false);
   assert.equal(defaults.resultsView, 'list'); assert.equal(defaults.gridCardWidth, 320); assert.equal(defaults.gridShowDetails, false);
   const checked = validateSettings({ resultsView: 'invalid', gridCardWidth: 900, gridLargeImages: true, thumbnailSize: 72 });
   assert.equal(checked.resultsView, 'list'); assert.equal(checked.gridCardWidth, 600); assert.equal(checked.thumbnailSize, 72);
@@ -533,31 +533,26 @@ test('grid skips collapsed versions, warms new rows, and waits while the tab is 
   } finally { f.close(); }
 });
 
-test('setup and Settings share layout, width and spacing while Animated Covers stays in the toolbar', async () => {
+test('setup and Settings share layout and width while Animated Covers stays in the toolbar', async () => {
   const store = strictStorage({ 'ep.onboardingDone': false }), f = await boot({}, { store });
   try {
     const dialog = f.doc.querySelector('.epc-onboarding');
     dialog.querySelector('[name=welcome-backfill][value=off]').checked = true;
     dialog.querySelector('[data-welcome-setting=resultsView]').value = 'grid';
     dialog.querySelector('[data-welcome-setting=gridCardWidth]').value = 420;
-    dialog.querySelector('[data-welcome-setting=gridSpacing]').value = 'compact';
+    assert.equal(dialog.querySelector('[data-welcome-setting=gridSpacing]'), null);
     assert.doesNotMatch(dialog.textContent, /animated covers/i);
     clickText(dialog, 'Start browsing'); await settle();
     assert.equal(store.get('ep.settings').resultsView, 'grid'); assert.equal(store.get('ep.settings').gridCardWidth, 420);
-    assert.equal(store.get('ep.settings').gridSpacing, 'compact');
     const toggle = f.doc.querySelector('.epc-toolbar-switch input[data-setting=animatedCovers]');
     assert.equal(toggle.checked, false);
     toggle.click();
     assert.equal(store.get('ep.settings').animatedCovers, true);
-    assert.equal(f.doc.querySelector('.epc-result-grid').dataset.epGridSpacing, 'compact');
     pane(f, 'settings'); await field(f, '[data-setting=gridCardWidth]', 540);
-    await field(f, '[data-setting=gridSpacing]', 'standard');
-    assert.equal(f.doc.querySelector('.epc-result-grid').dataset.epGridSpacing, 'standard');
     clickText(f.doc.querySelector('[data-pane=settings].epc-pane'), 'Getting started');
     const replay = f.doc.querySelector('.epc-onboarding');
     assert.equal(replay.querySelector('[data-welcome-setting=resultsView]').value, 'grid');
     assert.equal(replay.querySelector('[data-welcome-setting=gridCardWidth]').value, '540');
-    assert.equal(replay.querySelector('[data-welcome-setting=gridSpacing]').value, 'standard');
     clickText(replay, 'Save changes'); await settle();
     assert.equal(toggle.checked, true);
     assert.equal(store.get('ep.settings').animatedCovers, true);
@@ -631,17 +626,21 @@ test('a failed layout write preserves the current grid and can be retried', asyn
 });
 
 test('Appearance can apply saved Grid options to results currently shown as List', async () => {
-  const f = await boot({ 'ep.settings': { resultsView: 'list', gridSpacing: 'compact' } });
+  const f = await boot({ 'ep.settings': { resultsView: 'list', gridSpacing: 'standard' } });
   try {
     pane(f, 'settings');
     const settings = f.doc.querySelector('.epc-pane[data-pane=settings]');
     assert.equal(f.doc.querySelector('.epc-result-grid'), null);
-    const spacing = settings.querySelector('[data-setting=gridSpacing]');
-    assert.equal(spacing.closest('label').hidden, true);
+    const size = settings.querySelector('[data-setting=gridCardWidth]');
+    assert.equal(size.closest('label').hidden, true);
     const button = clickText(settings, 'Switch to Grid');
-    assert.equal(spacing.closest('label').hidden, false);
+    assert.equal(size.closest('label').hidden, false);
     assert.equal(f.store.get('ep.settings').resultsView, 'grid');
-    assert.equal(f.doc.querySelector('.epc-result-grid').dataset.epGridSpacing, 'compact');
+    assert.equal(f.store.get('ep.settings').gridSpacing, undefined);
+    const grid = f.doc.querySelector('.epc-result-grid');
+    assert.equal(f.win.getComputedStyle(grid.tBodies[0]).gap, '10px');
+    assert.equal(f.win.getComputedStyle(grid).getPropertyValue('--epc-card-inset'), '8px');
+    assert.equal(f.doc.querySelector('[data-view-option=gridSpacing]'), null);
     assert.equal(button.hidden, true);
   } finally { f.close(); }
 });

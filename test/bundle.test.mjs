@@ -1063,16 +1063,16 @@ test('the simplified interface shows three task areas and keeps Grid preferences
     assert.ok(visible.some(control => control.dataset.setting === 'thumbnailSize'));
     assert.ok(visible.some(control => control.dataset.setting === 'reformatDetailPages' && !control.checked));
     assert.ok(!visible.some(control => control.dataset.setting === 'gridCardWidth'));
-    assert.ok(!visible.some(control => control.dataset.setting === 'gridSpacing'));
+    assert.equal(pane.querySelector('[data-setting=gridSpacing]'), null);
     assert.equal(pane.querySelector('[data-setting=animatedCovers],[data-setting=gridAutoplayGifs],[data-setting=listAutoplayGifs]'), null);
     const search = pane.querySelector('.epc-settings-search');
-    const gridSpacing = pane.querySelector('[data-setting=gridSpacing]');
-    search.value = 'grid spacing';
+    const cardSize = pane.querySelector('[data-setting=gridCardWidth]');
+    search.value = 'grid card size';
     search.dispatchEvent(new f.win.Event('input', { bubbles: true }));
-    assert.ok(exposed(gridSpacing));
+    assert.ok(exposed(cardSize));
     search.value = '';
     search.dispatchEvent(new f.win.Event('input', { bubbles: true }));
-    assert.ok(!exposed(gridSpacing));
+    assert.ok(!exposed(cardSize));
     assert.equal(f.doc.querySelector('[data-option-group="advanced"]').open, false);
     f.doc.querySelector('.epc-navigation [data-pane="filters"]').click();
     assert.deepEqual([...f.doc.querySelectorAll('.epc-pane[data-pane="filters"] input,.epc-pane[data-pane="filters"] textarea')].filter(exposed).map(control => control.id),

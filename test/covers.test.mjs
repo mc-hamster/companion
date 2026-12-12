@@ -11,11 +11,11 @@ async function setup(markup,settings={},configure=()=>{}){
   return{...f,clock,app,storage,close(){app.dispose();f.close();}};
 }
 
-test('native Cover Art uses Grid spacing and plays visible animated covers with List results selected', async () => {
+test('native Cover Art stays compact and plays visible animated covers with List results selected', async () => {
   let reduced = true;
   const supplied = 'https://hamsterimg.net/images/cover-1.md.webp';
   const full = supplied.replace('.md.webp', '.webp');
-  const f = await setup(cover(1, supplied) + cover(2), { gridSpacing: 'compact', animatedCovers: true, maxRetries: 0 }, ({ win, doc }) => {
+  const f = await setup(cover(1, supplied) + cover(2), { gridSpacing: 'standard', animatedCovers: true, maxRetries: 0 }, ({ win, doc }) => {
     const motion = new win.EventTarget();
     Object.defineProperty(motion, 'matches', { get: () => reduced });
     win.matchMedia = () => motion;
@@ -46,8 +46,6 @@ test('native Cover Art uses Grid spacing and plays visible animated covers with 
     originals()[1].fail();
     assert.equal(gif(second), null);
     assert.match(second.querySelector('.epc-cover-image').src, /cover-2\.th\.gif$/);
-    f.app.setResultPreference('gridSpacing', 'standard');
-    assert.equal(f.doc.documentElement.hasAttribute('data-ep-compact-cover-grid'), false);
   } finally { f.close(); }
 });
 

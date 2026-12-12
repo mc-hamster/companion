@@ -13,7 +13,6 @@ export const settingHelp = Object.freeze({
   showFilteredMode: 'Reveal in place adds filtered results back to the list. Show filtered only temporarily hides the ordinary results while you review filtered ones.',
   resultsView: 'Choose List for the site’s table or Grid for image cards. You can also switch from the results toolbar.',
   gridCardWidth: 'Choose the target card width. Smaller cards fit more across the page, and cards shrink to fit a narrow screen.',
-  gridSpacing: 'Compact reduces the gaps and padding in Grid. It also tightens spacing in the site’s Cover Art view.',
   gridCoverFit: 'Fill frame crops covers to the card edges. Show whole cover fits the entire image inside the 16:9 frame.',
   gridTruncateTitles: 'Limit titles to two lines in Grid. Turn this off to show full titles.',
   animatedCovers: 'Play animated covers on visible results in List and Grid. List shows inline covers while this is on. Preloading full-size covers can use extra data.',

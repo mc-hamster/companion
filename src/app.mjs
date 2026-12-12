@@ -455,7 +455,6 @@ export class CompanionApp {
       ['showFilteredMode', 'When Show filtered is on', ['inline', 'only']],
       ['resultsView', 'Results layout', ['list', 'grid']],
       ['gridCardWidth', 'Grid card size', [240, 320, 420, 540]],
-      ['gridSpacing', 'Grid spacing', ['standard', 'compact']],
       ['gridCoverFit', 'Cover fit', ['fill', 'whole']],
       ['gridShowTags', 'Tags in Grid', ['demand', 'highlighted', 'all']],
       ['gridTruncateTitles', 'Truncate titles in Grid', 'checkbox'],
@@ -505,7 +504,6 @@ export class CompanionApp {
             key === 'backfillMode' ? ({ off: 'When I click Backfill', pages: 'Automatically load a few pages', all: 'Automatically load all pages' })[value] :
             key === 'showFilteredMode' ? ({ inline: 'Reveal in place', only: 'Show filtered only' })[value] :
             key === 'resultsView' ? ({ list: 'List', grid: 'Grid' })[value] :
-            key === 'gridSpacing' ? ({ standard: 'Standard', compact: 'Compact' })[value] :
             key === 'gridCoverFit' ? ({ fill: 'Fill frame', whole: 'Show whole cover' })[value] :
             key === 'gridShowTags' ? ({ demand: 'On demand', highlighted: 'Highlighted only', all: 'All' })[value] : value;
           const option = this.node('option', label); option.value = value; control.append(option);
@@ -555,7 +553,7 @@ export class CompanionApp {
         }
         continue;
       }
-      const parent = ['thumbnailSize','previews','reformatDetailPages','resultsView','gridCardWidth','gridSpacing','gridCoverFit','gridShowDetails','gridShowTags'].includes(key) ? settings : ['backfillMode','backfillPages','groupVersions','showResultHideButton','showFilteredMode'].includes(key)?browsing :
+      const parent = ['thumbnailSize','previews','reformatDetailPages','resultsView','gridCardWidth','gridCoverFit','gridShowDetails','gridShowTags'].includes(key) ? settings : ['backfillMode','backfillPages','groupVersions','showResultHideButton','showFilteredMode'].includes(key)?browsing :
         ['persistentImages','persistentCacheMB'].includes(key)?this.cacheDetails:key.startsWith('backfill') ? this.optionGroups.results :
         ['gridTruncateTitles', 'gridTagCues', 'adaptiveDetailTags'].includes(key) ? this.optionGroups.appearance :
         key === 'diagnostics' ? this.optionGroups.diagnostics : ['keyboardShortcuts', 'navigationScope'].includes(key) ? this.optionGroups.interaction :
@@ -741,7 +739,7 @@ export class CompanionApp {
       if (this.filteredCaption.textContent !== caption) this.filteredCaption.textContent = caption;
     }
     const list = this.controls.get('resultsView').value === 'list';
-    if (!searching) for (const key of ['gridCardWidth', 'gridSpacing', 'gridCoverFit', 'gridTruncateTitles', 'gridShowDetails', 'gridShowTags', 'gridTagCues']) {
+    if (!searching) for (const key of ['gridCardWidth', 'gridCoverFit', 'gridTruncateTitles', 'gridShowDetails', 'gridShowTags', 'gridTagCues']) {
       this.controls.get(key).closest('label').hidden = list;
     }
     this.doc.documentElement.toggleAttribute('data-ep-hide-result-buttons', !this.settings.showResultHideButton);

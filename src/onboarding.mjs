@@ -70,10 +70,6 @@ export class OnboardingController {
     this.gridSize = app.node('select'); gridCardSizeChoices(this.gridSize, app.settings.gridCardWidth);
     this.gridSize.dataset.welcomeSetting = 'gridCardWidth';
     field(form, 'Grid card size', this.gridSize);
-    this.gridSpacing = app.controls.get('gridSpacing').cloneNode(true);
-    this.gridSpacing.removeAttribute('data-setting'); this.gridSpacing.dataset.welcomeSetting = 'gridSpacing';
-    this.gridSpacing.value = app.settings.gridSpacing;
-    field(form, 'Grid spacing', this.gridSpacing);
     this.reformatDetails = app.node('input');
     this.reformatDetails.type = 'checkbox';
     this.reformatDetails.checked = app.settings.reformatDetailPages;
@@ -125,7 +121,7 @@ export class OnboardingController {
       backfillMode: this.form.querySelector('[name="welcome-backfill"]:checked').value,
       backfillPages: Number(this.pages.value), thumbnailSize: Number(this.size.value),
       previews: this.hover.checked, groupVersions: this.group.checked, resultsView: this.view.value,
-      gridCardWidth: Number(this.gridSize.value), gridSpacing: this.gridSpacing.value,
+      gridCardWidth: Number(this.gridSize.value),
       reformatDetailPages: this.reformatDetails.checked, keyboardShortcuts: this.shortcuts.checked
     };
   }
@@ -189,7 +185,7 @@ export class OnboardingController {
     this.element?.remove(); this.element = null;
     if (this.returnFocus?.isConnected) this.returnFocus.focus({ preventScroll: true });
     this.form = this.blocked = this.tagDrafts = this.pages = this.size = this.hover = this.group = this.status = this.save = this.returnFocus = null;
-    this.view = this.gridSize = this.gridSpacing = this.reformatDetails = this.shortcuts = null;
+    this.view = this.gridSize = this.reformatDetails = this.shortcuts = null;
     this.initial = this.initialBlocked = null;
   }
   dispose() { this.close(); }

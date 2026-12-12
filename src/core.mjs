@@ -16,7 +16,7 @@ export const DEFAULTS = Object.freeze({
   enabled: true, previews: true, inlineThumbnails: true,
   thumbnailPlacement: 'title', categoryDisplay: 'keep', thumbnailMode: 'auto',
   thumbnailSize: 100, previewWidth: 440, hoverDelay: 140, hideDelay: 240,
-  resultsView: 'list', gridCardWidth: 320, gridSpacing: 'standard', gridCoverFit: 'fill', animatedCovers: false,
+  resultsView: 'list', gridCardWidth: 320, gridCoverFit: 'fill', animatedCovers: false,
   gridTruncateTitles: true, gridShowDetails: false, gridShowTags: 'demand', gridTagCues: true, adaptiveDetailTags: false,
   listHiddenColumns: '', collapsedDetailTags: '', showResultHideButton: false, reformatDetailPages: false, showFilteredResults: false,
   showFilteredMode: 'inline',
@@ -154,7 +154,7 @@ export function validateSettings(input = {}) {
   for (const [key, options] of Object.entries({
     thumbnailPlacement: ['title', 'category'], categoryDisplay: ['keep', 'overlay', 'hide'],
     thumbnailMode: ['auto', 'small', 'supplied', 'original'], navigationScope: ['off', 'results', 'site'],
-    backfillMode: ['off', 'pages', 'all'], resultsView: ['list', 'grid'], gridSpacing: ['standard', 'compact'],
+    backfillMode: ['off', 'pages', 'all'], resultsView: ['list', 'grid'],
     gridCoverFit: ['fill', 'whole'],
     seenMode: ['show', 'dim', 'hide'], freeleechView: ['all', 'freeleech', 'sitewide'],
     bookmarkFreeleechView: ['all', 'freeleech', 'sitewide'], showFilteredMode: ['inline', 'only']
