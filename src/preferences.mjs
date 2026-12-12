@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { DEFAULTS, validateSettings } from './core.mjs';
+import { DEFAULTS, gridTagMode, validateSettings } from './core.mjs';
 import { compileConditionalRules } from './conditional-rules.mjs';
 
 const undoKey = 'ep.preferenceUndo';
@@ -171,7 +171,11 @@ export class PreferencesController {
       const current = app.storedSettings();
       if (applied) {
         const patch = { ...current };
-        for (const [key, value] of Object.entries(settings)) if (samePreference(current[key], applied.settings[key])) patch[key] = value;
+        for (const [key, value] of Object.entries(settings)) {
+          const appliedValue = applied.settings[key];
+          const saved = key === 'gridShowTags' && typeof appliedValue === 'boolean' ? gridTagMode(appliedValue) : appliedValue;
+          if (samePreference(current[key], saved)) patch[key] = value;
+        }
         const writes = new Map();
         for (const [key, value] of Object.entries(nse)) {
           if (samePreference(app.storage.get(key) ?? null, applied.nse[key])) writes.set(key, value ?? undefined);

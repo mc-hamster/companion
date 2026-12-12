@@ -9,13 +9,19 @@ The grid styles the native table rows in place. Titles, tags, category informati
 
 Grid title links show up to two lines by default. Turn off **View options → Truncate titles** to let titles wrap to their full length. Open **Details** beside **Tags** to show the stats, uploader, and category for that card. **Settings → Appearance → Show details in grid cards** opens the metadata on every card and remembers that choice across pages and sessions.
 
-Tags are hidden by default in Grid. **Settings → Appearance → Show tags in grid cards** independently restores the native tag links. This only changes their presentation: tag filters, highlights and saved rules still apply. The preference persists across pages and sessions and participates in backup/restore. List tags retain their native display.
+Choose how Grid cards show tags in **View options → Tags** or **Settings → Appearance → Tags in Grid**.
 
-With the full tag list hidden, open **Tags** on a card to see its original tag links. Right-click a tag to assign a highlight. On a touch device, choose a tag and tap **Highlight**. Matching categories appear beside **Tags**. Toggle their labels under **Settings → Advanced settings → Appearance → Show highlight categories in Grid**.
+- **On demand** is the default. Open **Tags** on a card for the full list. Matching highlight categories appear beside the control when **Show highlight categories in Grid** is enabled in Advanced settings.
+- **Highlighted only** shows the tag links assigned to enabled highlight categories. Open **Tags** for the full list.
+- **All** shows the full tag list on every card.
 
-Use **View options** beside the List and Grid switches. In Grid it offers card size, spacing, title truncation, tags, and details. In List it shows the column choices for tables with recognized column headings. Hidden sortable columns retain a **Sort** link. Changes apply immediately and are included in backups.
+Right-click a tag to assign a highlight. On a touch device, open the full tag list, choose a tag and tap **Highlight**. Filters use the full tag list in every mode. Existing **Show tags in grid cards** settings carry over to **All** when enabled and **On demand** when disabled.
 
-Covers fill the card width in both spacing modes. The cover and hover preview link to the torrent. Middle-click either image to open the torrent in a new tab. **View options → Spacing → Compact** sets the gap to 10 px in Companion’s Grid and also reduces the borders and gaps in Empornium’s native Cover Art grid. When results are in List view, **Switch to Grid** in Appearance applies the grid settings to those results.
+Use **View options** beside the List and Grid switches. In Grid it offers card size, spacing, cover fit, tags, title truncation, and details. In List it shows the column choices for tables with recognized column headings. Hidden sortable columns retain a **Sort** link. Changes apply immediately and are included in backups.
+
+**Cover fit** is available in **View options** and **Settings → Appearance**. **Fill frame** is the default and crops covers as needed to fill the 16:9 frame. **Show whole cover** fits the entire image inside that frame. The cover and hover preview link to the torrent. Middle-click either image to open the torrent in a new tab.
+
+**View options → Spacing → Compact** sets the gap to 10 px in Companion’s Grid and also reduces the borders and gaps in Empornium’s native Cover Art grid. When results are in List view, **Switch to Grid** in Appearance applies the grid settings to those results.
 
 Grid cards warm thumbnails throughout the loaded results, including backfilled rows. List thumbnails, Grid cards, and native Cover Art cards use the original once it has finished loading. Cards with neither image available show **Thumbnail unavailable** if the thumbnail fails. A confirmed missing thumbnail leaves other requests on the same host eligible. Hidden or grouped rows wait, and background tabs pause new requests.
 

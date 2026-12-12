@@ -101,8 +101,8 @@ export class ResultGrid {
     const { app } = this;
     if (!app.detailLayout?.torrentID) app.toolbarContext.append(this.viewOptions);
     this.gridOptionFields = new Map();
-    for (const [key, label] of [['gridCardWidth', 'Card size'], ['gridSpacing', 'Spacing'],
-      ['gridTruncateTitles', 'Truncate titles'], ['gridShowTags', 'Show tags'], ['gridShowDetails', 'Show details']]) {
+    for (const [key, label] of [['gridCardWidth', 'Card size'], ['gridSpacing', 'Spacing'], ['gridCoverFit', 'Cover fit'],
+      ['gridShowTags', 'Tags'], ['gridTruncateTitles', 'Truncate titles'], ['gridShowDetails', 'Show details']]) {
       const field = app.controls.get(key).cloneNode(true);
       field.removeAttribute('data-setting');
       field.removeAttribute('data-numeric');
@@ -255,8 +255,9 @@ export class ResultGrid {
         table.classList.add('epc-result-grid');
         table.dataset.epGridTruncateTitles = String(app.settings.gridTruncateTitles);
         table.dataset.epGridDetails = String(app.settings.gridShowDetails);
-        table.dataset.epGridTags = String(app.settings.gridShowTags);
+        table.dataset.epGridTags = app.settings.gridShowTags;
         table.dataset.epGridSpacing = app.settings.gridSpacing;
+        table.dataset.epGridCoverFit = app.settings.gridCoverFit;
         table.style.setProperty('--epc-grid-width', app.settings.gridCardWidth + 'px');
         const headings = [...table.querySelectorAll('tr')].find(row => row.querySelector('th') || row.matches('.colhead_dark'));
         if (headings) {
@@ -324,6 +325,7 @@ export class ResultGrid {
     const { app } = this;
     let control = title.querySelector('.epc-grid-card-actions > .epc-grid-details-toggle');
     if (!hasDetails) { removeGridCardAction(control); return; }
+    const actions = gridCardActions(app, link);
     if (!control) {
       control = app.button('Details', () => {
         control.setAttribute('aria-expanded', String(control.getAttribute('aria-expanded') !== 'true'));
@@ -331,7 +333,6 @@ export class ResultGrid {
       });
       control.className = 'epc-root epc-grid-details-toggle';
       control.setAttribute('aria-expanded', 'false');
-      const actions = gridCardActions(app, link);
       const tags = actions.querySelector(':scope > .epc-grid-tag-cue');
       if (tags) tags.after(control); else actions.prepend(control);
     }
@@ -348,6 +349,7 @@ export class ResultGrid {
     delete table.dataset.epGridDetails;
     delete table.dataset.epGridTags;
     delete table.dataset.epGridSpacing;
+    delete table.dataset.epGridCoverFit;
     for (const row of this.headings) if (!row.isConnected || row.closest('table') === table) {
       delete row.dataset.epGridHeader; this.headings.delete(row);
     }

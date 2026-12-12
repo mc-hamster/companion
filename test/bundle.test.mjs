@@ -595,10 +595,11 @@ test('List column choices use heading identity, keep sorting accessible and appl
     const tags = f.doc.querySelector('[data-view-option=gridShowTags]');
     assert.equal(options.getAttribute('aria-expanded'), 'true');
     assert.equal(exposed(tags), true);
-    tags.click();
-    assert.equal(f.storage.get('ep.settings').gridShowTags, true);
-    assert.equal(f.doc.querySelector('.epc-result-grid').dataset.epGridTags, 'true');
-    assert.equal(f.doc.querySelector('[data-setting=gridShowTags]').checked, true);
+    tags.value = 'all';
+    tags.dispatchEvent(new f.win.Event('change', { bubbles: true }));
+    assert.equal(f.storage.get('ep.settings').gridShowTags, 'all');
+    assert.equal(f.doc.querySelector('.epc-result-grid').dataset.epGridTags, 'all');
+    assert.equal(f.doc.querySelector('[data-setting=gridShowTags]').value, 'all');
     f.doc.querySelector('[data-ep-layout=list]').click();
     assert.equal(exposed(choice()), true);
     assert.equal(choice().checked, false);

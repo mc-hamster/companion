@@ -16,8 +16,8 @@ export const DEFAULTS = Object.freeze({
   enabled: true, previews: true, inlineThumbnails: true,
   thumbnailPlacement: 'title', categoryDisplay: 'keep', thumbnailMode: 'auto',
   thumbnailSize: 100, previewWidth: 440, hoverDelay: 140, hideDelay: 240,
-  resultsView: 'list', gridCardWidth: 320, gridSpacing: 'standard', animatedCovers: false,
-  gridTruncateTitles: true, gridShowDetails: false, gridShowTags: false, gridTagCues: true, adaptiveDetailTags: false,
+  resultsView: 'list', gridCardWidth: 320, gridSpacing: 'standard', gridCoverFit: 'fill', animatedCovers: false,
+  gridTruncateTitles: true, gridShowDetails: false, gridShowTags: 'demand', gridTagCues: true, adaptiveDetailTags: false,
   listHiddenColumns: '', collapsedDetailTags: '', showResultHideButton: false, reformatDetailPages: false, showFilteredResults: false,
   showFilteredMode: 'inline',
   concurrency: 8, maxRetries: 2, stallMs: 8000, timeoutMs: 24000, thumbnailTimeoutMs: 4500,
@@ -121,6 +121,12 @@ export function emporniumAccountID(root, page) {
     ids.length === 1 && /^[1-9]\d{0,14}$/.test(ids[0]) ? ids[0] : null;
 }
 
+export function gridTagMode(value) {
+  // The Show tags preference used to store a boolean.
+  if (value === true || value === 'all') return 'all';
+  return value === 'highlighted' ? value : 'demand';
+}
+
 export function validateSettings(input = {}) {
   const result = { ...DEFAULTS };
   for (const [key, value] of Object.entries(input)) {
@@ -130,6 +136,7 @@ export function validateSettings(input = {}) {
   if (typeof input.animatedCovers !== 'boolean') {
     result.animatedCovers = input.gridAutoplayGifs === true || input.listAutoplayGifs === true;
   }
+  result.gridShowTags = gridTagMode(input.gridShowTags);
   const ranges = {
     thumbnailSize: [48, 300], gridCardWidth: [240, 600], previewWidth: [240, 800], hoverDelay: [0, 1500],
     hideDelay: [100, 1500], concurrency: [1, 8], maxRetries: [0, 3], thumbnailTimeoutMs: [1500, 12000],
@@ -148,6 +155,7 @@ export function validateSettings(input = {}) {
     thumbnailPlacement: ['title', 'category'], categoryDisplay: ['keep', 'overlay', 'hide'],
     thumbnailMode: ['auto', 'small', 'supplied', 'original'], navigationScope: ['off', 'results', 'site'],
     backfillMode: ['off', 'pages', 'all'], resultsView: ['list', 'grid'], gridSpacing: ['standard', 'compact'],
+    gridCoverFit: ['fill', 'whole'],
     seenMode: ['show', 'dim', 'hide'], freeleechView: ['all', 'freeleech', 'sitewide'],
     bookmarkFreeleechView: ['all', 'freeleech', 'sitewide'], showFilteredMode: ['inline', 'only']
   })) if (options.includes(input[key])) result[key] = input[key];

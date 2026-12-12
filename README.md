@@ -2,7 +2,7 @@
 
 Make Empornium easier to browse with image previews, filters, saved searches, and more results on one page.
 
-**[Install stable Companion](https://raw.githubusercontent.com/mc-hamster/companion/main/dist/EmporniumCompanion.user.js)** · **[2.16.26](dist/EmporniumCompanion-2.16.26.user.js)**
+**[Install stable Companion](https://raw.githubusercontent.com/mc-hamster/companion/main/dist/EmporniumCompanion.user.js)** · **[2.17.0](dist/EmporniumCompanion-2.17.0.user.js)**
 
 Companion is a small add-on that runs through [Tampermonkey](https://www.tampermonkey.net/) in your browser. You'll need your own Empornium account.
 
@@ -43,9 +43,11 @@ In **Filters → Conditional rules**, choose **Add a rule** to combine tags, tit
 
 Enable **Use keyboard shortcuts** during setup, or find the toggle and key mappings under **Settings → Advanced settings → Keyboard & menus**.
 
-Click **Grid** above the results to switch to thumbnail cards. **List** switches back. Open **View options** beside the layout switch to choose the card size, spacing, title truncation, tags, and details in Grid or the visible columns in List. Hover over a thumbnail to load the larger image. Your layout is remembered across visits.
+Click **Grid** above the results to switch to thumbnail cards. **List** switches back. Open **View options** beside the layout switch to choose card size, spacing, cover fit, tags, title truncation, and details in Grid or the visible columns in List. Hover over a thumbnail to load the larger image. Your layout is remembered across visits.
 
-Grid covers fill the card width. Set **View options → Spacing → Compact** to bring cards closer together. Use **Animated Covers** beside **Show filtered** in the toolbar to play covers as they come into view. The switch starts off and saves one preference for both List and Grid. List playback shows inline covers. Companion preloads covers using its image cache and respects your system's reduced-motion preference.
+Grid covers use **Fill frame** by default. Choose **Show whole cover** under **Cover fit** to see the entire image. Set **Tags** to **Highlighted only** to show your highlighted tag links on each card. Both controls are available in **View options** and **Settings → Appearance**.
+
+Set **View options → Spacing → Compact** to bring cards closer together. Use **Animated Covers** beside **Show filtered** in the toolbar to play covers as they come into view. The switch starts off and saves one preference for both List and Grid. List playback shows inline covers. Companion preloads covers using its image cache and respects your system's reduced-motion preference.
 
 Hover over, focus, or tap the small gauge beside the Companion name to see load progress for thumbnails, cover playback, previews, other images, and additional result pages. The percentage counts finished items. The breakdown separates ready, partial, and failed loads and marks tasks whose totals are unknown.
 

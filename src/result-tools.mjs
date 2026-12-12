@@ -121,10 +121,11 @@ function versionIcon(app, glyphs, modifier = '') {
 }
 
 export function gridCardActions(app, title) {
-  const existing = title.parentElement.querySelector(':scope > .epc-grid-card-actions');
-  if (existing) return existing;
-  const actions = app.node('div', null, 'epc-grid-card-actions');
-  title.after(actions);
+  const parent = title.parentElement;
+  const actions = parent.querySelector(':scope > .epc-grid-card-actions') || app.node('div', null, 'epc-grid-card-actions');
+  const tags = app.settings.gridShowTags === 'highlighted' && parent.querySelector(':scope > div.tags');
+  const anchor = tags || title;
+  if (anchor.nextElementSibling !== actions) anchor.after(actions);
   return actions;
 }
 
@@ -672,7 +673,7 @@ export class TagHighlights {
       } else this.restore(tag);
     }
     if (root === doc) for (const row of this.cues.keys()) rows.add(row);
-    const showTagsDrawer = settings.resultsView === 'grid' && !settings.gridShowTags;
+    const showTagsDrawer = settings.resultsView === 'grid' && settings.gridShowTags !== 'all';
     if (showTagsDrawer || this.cues.size) for (const row of rows) this.refreshCue(row, showTagsDrawer);
     this.refreshDetailTags();
   }
@@ -681,20 +682,22 @@ export class TagHighlights {
     const tags = enabled && row.isConnected ? [...row.querySelectorAll('div.tags:not(.hidden,[hidden]) > a')] : [];
     let cue = this.cues.get(row);
     if (!tags.length) { removeGridCardAction(cue); this.cues.delete(row); return; }
+    const title = row.querySelector('[data-ep-grid-title]') || resultTitleLink(row);
+    if (!title) return;
+    const actions = gridCardActions(app, title);
     if (!cue) {
-      const title = resultTitleLink(row);
-      if (!title) return;
       cue = app.node('details', null, 'epc-root epc-grid-tag-cue');
       cue.append(app.node('summary'));
       cue.addEventListener('toggle', () => {
         if (cue.open) this.refreshTouchPicker(cue, row);
         app.media.invalidateLayout();
       });
-      gridCardActions(app, title).prepend(cue); this.cues.set(row, cue);
+      actions.prepend(cue); this.cues.set(row, cue);
     }
     if (cue.open) this.refreshTouchPicker(cue, row);
     const matched = new Set(tags.map(tag => this.assignments.get(this.values.get(tag))));
-    const groups = app.settings.gridTagCues ? this.categories().filter(group => group.enabled && matched.has(group)) : [];
+    const showBadges = app.settings.gridShowTags === 'demand' && app.settings.gridTagCues;
+    const groups = showBadges ? this.categories().filter(group => group.enabled && matched.has(group)) : [];
     const summary = cue.firstElementChild;
     const signature = JSON.stringify(groups.map(({ name, color }) => [name, color]));
     if (summary.dataset.epCategories === signature) return;

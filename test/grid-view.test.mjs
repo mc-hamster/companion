@@ -21,7 +21,7 @@ async function setup(settings = {}, options = {}) {
       return { ...original, top, bottom: top + original.height };
     };
   }
-  const storage = memoryStorage({ 'ep.settings': { resultsView: 'grid', ...settings } });
+  const storage = options.storage || memoryStorage({ 'ep.settings': { resultsView: 'grid', ...settings } });
   if (options.hidden) Object.defineProperty(f.doc, 'hidden', { configurable: true, get: options.hidden });
   if (options.motion) {
     const motion = new f.win.EventTarget();
@@ -39,15 +39,42 @@ const completedSmall = async f => {
 
 test('grid settings validate, retain list by default and use a separate larger card width', () => {
   const defaults = validateSettings();
-  assert.equal(defaults.gridShowTags, false);
+  assert.equal(defaults.gridShowTags, 'demand');
+  assert.equal(defaults.gridCoverFit, 'fill');
   assert.equal(defaults.gridSpacing, 'standard'); assert.equal(defaults.animatedCovers, false);
   assert.equal(defaults.resultsView, 'list'); assert.equal(defaults.gridCardWidth, 320); assert.equal(defaults.gridShowDetails, false);
   const checked = validateSettings({ resultsView: 'invalid', gridCardWidth: 900, gridLargeImages: true, thumbnailSize: 72 });
   assert.equal(checked.resultsView, 'list'); assert.equal(checked.gridCardWidth, 600); assert.equal(checked.thumbnailSize, 72);
   assert.equal(Object.hasOwn(checked, 'gridLargeImages'), false);
+  assert.equal(validateSettings({ gridShowTags: true }).gridShowTags, 'all');
+  assert.equal(validateSettings({ gridShowTags: false }).gridShowTags, 'demand');
+  assert.equal(validateSettings({ gridShowTags: 'invalid' }).gridShowTags, 'demand');
+  assert.equal(validateSettings({ gridCoverFit: 'invalid' }).gridCoverFit, 'fill');
   assert.equal(validateSettings({ gridAutoplayGifs: true }).animatedCovers, true);
   assert.equal(validateSettings({ listAutoplayGifs: true }).animatedCovers, true);
   assert.equal(validateSettings({ animatedCovers: false, gridAutoplayGifs: true }).animatedCovers, false);
+});
+
+test('legacy Grid tag preferences, backups and Undo carry over to the dropdown', async () => {
+  const storage = memoryStorage({
+    'ep.settings': { resultsView: 'grid', gridShowTags: false },
+    'ep.preference.gridShowTags': true,
+    'ep.preferenceUndo': {
+      time: Date.now(), settings: { gridShowTags: false }, nse: {},
+      applied: { settings: { gridShowTags: true }, nse: {} }
+    }
+  });
+  const f = await setup({}, { storage });
+  try {
+    const table = f.doc.querySelector('.epc-result-grid');
+    assert.equal(table.dataset.epGridTags, 'all');
+    f.app.preferences.undo();
+    assert.equal(table.dataset.epGridTags, 'demand');
+    const backup = { format: 'empornium-companion', version: 1, settings: { gridShowTags: true } };
+    f.app.importData(JSON.stringify(backup));
+    assert.equal(table.dataset.epGridTags, 'all');
+    assert.equal(f.app.exportData().settings.gridShowTags, 'all');
+  } finally { f.close(); }
 });
 
 test('Grid warms off-screen covers, plays only visible cards, and follows reduced motion', async () => {
@@ -267,22 +294,27 @@ test('grid preserves native result identity and controls, labels metadata and re
     assert.equal(row.cells[5].dataset.epGridLabel, 'Size');
     assert.equal(row.cells[1].dataset.epGridCell, 'title'); assert.ok(row.cells[1].querySelector('.epc-thumbnail'));
     assert.equal(table.dataset.epGridDetails, 'false'); assert.ok(link.hasAttribute('data-ep-grid-title'));
-    assert.equal(table.dataset.epGridTags, 'false');
+    assert.equal(table.dataset.epGridTags, 'demand');
     const fullTitle = link.textContent;
     await field(f, '[data-setting=gridShowDetails]', true);
     assert.equal(table.dataset.epGridDetails, 'true'); assert.equal(link.textContent, fullTitle);
-    assert.equal(table.dataset.epGridTags, 'false', 'showing details does not show tags');
-    await field(f, '[data-setting=gridShowTags]', true);
-    assert.equal(table.dataset.epGridTags, 'true'); assert.equal(table.dataset.epGridDetails, 'true');
+    assert.equal(table.dataset.epGridTags, 'demand', 'showing details does not show tags');
+    await field(f, '[data-setting=gridShowTags]', 'all');
+    assert.equal(table.dataset.epGridTags, 'all'); assert.equal(table.dataset.epGridDetails, 'true');
     const image = f.app.media.thumbnails.get(row).image;
+    await field(f, '[data-setting=gridCoverFit]', 'whole');
+    assert.equal(table.dataset.epGridCoverFit, 'whole');
+    assert.equal(f.app.media.thumbnails.get(row).image, image);
     f.app.grid.layoutButtons.get('list').click(); assert.equal(f.storage.get('ep.settings').resultsView, 'list');
     assert.equal(table.classList.contains('epc-result-grid'), false); assert.equal(row.cells[5].hasAttribute('data-ep-grid-label'), false);
     assert.equal(table.hasAttribute('data-ep-grid-details'), false); assert.equal(link.hasAttribute('data-ep-grid-title'), false);
     assert.equal(table.hasAttribute('data-ep-grid-tags'), false);
+    assert.equal(table.hasAttribute('data-ep-grid-cover-fit'), false);
     assert.equal(f.doc.querySelector('.fixture-title'), link); assert.ok(row.cells[0].contains(image));
     f.app.grid.layoutButtons.get('grid').click(); assert.equal(f.storage.get('ep.settings').resultsView, 'grid');
     assert.equal(table.dataset.epGridDetails, 'true');
-    assert.equal(table.dataset.epGridTags, 'true');
+    assert.equal(table.dataset.epGridTags, 'all');
+    assert.equal(table.dataset.epGridCoverFit, 'whole');
     assert.equal(f.app.media.thumbnails.get(row).image, image); assert.ok(row.cells[1].contains(image));
   } finally { f.close(); }
 });
@@ -671,6 +703,48 @@ test('Grid Details expands the existing metadata for one card independently of T
   } finally { f.close(); }
 });
 
+test('Grid highlighted tags keep their native links and the full-list disclosure', async () => {
+  const f = await boot({ 'ep.settings': { resultsView: 'grid', favoriteTags: 'fern' } }, {
+    rows: rowHTML(1, { tags: 'fern coast' }) + rowHTML(2, { tags: 'garden' })
+  });
+  try {
+    const [first, second] = f.doc.querySelectorAll('tr.torrent');
+    const nativeTags = first.querySelector('.tags');
+    const [fern, coast] = nativeTags.querySelectorAll('a');
+    const cue = first.querySelector('.epc-grid-tag-cue');
+    const actions = cue.parentElement;
+    const style = element => f.win.getComputedStyle(element);
+    clickText(f.doc.querySelector('.epc-toolbar'), 'View options');
+    const tags = f.doc.querySelector('[data-view-option=gridShowTags]');
+    assert.deepEqual([...tags.options].map(option => option.textContent), ['On demand', 'Highlighted only', 'All']);
+    assert.equal(tags.value, 'demand');
+    assert.equal(style(nativeTags).display, 'none');
+    assert.equal(cue.querySelector('.epc-tag-swatch').textContent, 'Liked');
+
+    await field(f, '[data-view-option=gridShowTags]', 'highlighted');
+    assert.equal(f.doc.querySelector('[data-setting=gridShowTags]').value, 'highlighted');
+    assert.equal(nativeTags.nextElementSibling, actions);
+    assert.equal(cue.querySelector('.epc-tag-swatch'), null);
+    assert.equal(style(fern).visibility, 'visible');
+    assert.match(fern.href, /taglist=fern$/);
+    assert.equal(style(coast).display, 'none');
+    assert.equal(style(second.querySelector('.tags a')).display, 'none');
+
+    cue.querySelector('summary').click();
+    assert.notEqual(style(coast).display, 'none');
+    cue.querySelector('summary').click();
+    assert.equal(style(coast).display, 'none');
+    await field(f, '[data-setting=gridShowTags]', 'all');
+    assert.equal(tags.value, 'all');
+    assert.equal(first.querySelector('.epc-grid-tag-cue'), null);
+    assert.notEqual(style(coast).display, 'none');
+    assert.equal(nativeTags.previousElementSibling, actions);
+    clickText(f.doc.querySelector('.epc-toolbar'), 'List');
+    assert.notEqual(style(coast).display, 'none');
+    assert.equal(first.querySelector('.tags a'), fern);
+  } finally { f.close(); }
+});
+
 test('grid view options survive navigation, a new storage session and switching back to list', async () => {
   let store = strictStorage({ 'ep.settings': { inlineThumbnails: false } });
   const title = 'A long result title that wraps onto more than two lines '.repeat(8).trim();
@@ -680,6 +754,14 @@ test('grid view options survive navigation, a new storage session and switching 
     clickText(f.doc.querySelector('.epc-toolbar'), 'View options');
     const truncate = f.doc.querySelector('[data-view-option=gridTruncateTitles]');
     const link = f.doc.querySelector('.fixture-title');
+    const coverFit = f.doc.querySelector('[data-view-option=gridCoverFit]');
+    const coverImage = f.doc.querySelector('.epc-thumb-button img');
+    assert.deepEqual([...coverFit.options].map(option => option.textContent), ['Fill frame', 'Show whole cover']);
+    assert.equal(coverFit.value, 'fill');
+    assert.equal(f.win.getComputedStyle(coverImage).objectFit, 'cover');
+    await field(f, '[data-view-option=gridCoverFit]', 'whole');
+    assert.equal(f.doc.querySelector('[data-setting=gridCoverFit]').value, 'whole');
+    assert.equal(f.win.getComputedStyle(coverImage).objectFit, 'contain');
     assert.equal(truncate.checked, true);
     assert.equal(f.win.getComputedStyle(link).maxHeight, '3em');
     truncate.click();
@@ -692,7 +774,7 @@ test('grid view options survive navigation, a new storage session and switching 
     assert.equal(f.win.getComputedStyle(f.doc.querySelector('tr.torrent .tags')).display, 'none');
     await field(f, '[data-setting=gridShowDetails]', true);
     assert.equal(f.win.getComputedStyle(f.doc.querySelector('tr.torrent .tags')).display, 'none');
-    await field(f, '[data-setting=gridShowTags]', true);
+    await field(f, '[data-setting=gridShowTags]', 'all');
     assert.notEqual(f.win.getComputedStyle(f.doc.querySelector('tr.torrent .tags')).display, 'none');
   } finally { f.close(); }
   // New document, different search/page, same durable manager data.
@@ -702,7 +784,8 @@ test('grid view options survive navigation, a new storage session and switching 
     assert.equal(f.doc.querySelector('table.torrent_table').classList.contains('epc-result-grid'), true);
     assert.equal(f.doc.querySelector('[data-setting=gridCardWidth]').value, '540');
     assert.equal(f.doc.querySelector('table.torrent_table').dataset.epGridDetails, 'true');
-    assert.equal(f.doc.querySelector('table.torrent_table').dataset.epGridTags, 'true');
+    assert.equal(f.doc.querySelector('table.torrent_table').dataset.epGridTags, 'all');
+    assert.equal(f.doc.querySelector('[data-view-option=gridCoverFit]').value, 'whole');
     assert.equal(f.doc.querySelector('table.torrent_table').dataset.epGridTruncateTitles, 'false');
   } finally { f.close(); }
   // Fresh manager/storage object and window, as after restarting the browser.
@@ -712,7 +795,8 @@ test('grid view options survive navigation, a new storage session and switching 
     assert.equal(f.doc.querySelector('table.torrent_table').classList.contains('epc-result-grid'), true);
     assert.equal(f.doc.querySelector('[data-setting=gridCardWidth]').value, '540');
     assert.equal(f.doc.querySelector('[data-setting=gridShowDetails]').checked, true);
-    assert.equal(f.doc.querySelector('[data-setting=gridShowTags]').checked, true);
+    assert.equal(f.doc.querySelector('[data-setting=gridShowTags]').value, 'all');
+    assert.equal(f.doc.querySelector('[data-setting=gridCoverFit]').value, 'whole');
     const truncate = f.doc.querySelector('[data-view-option=gridTruncateTitles]');
     assert.equal(truncate.checked, false);
     assert.notEqual(f.win.getComputedStyle(f.doc.querySelector('tr.torrent .tags')).display, 'none');

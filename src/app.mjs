@@ -456,9 +456,10 @@ export class CompanionApp {
       ['resultsView', 'Results layout', ['list', 'grid']],
       ['gridCardWidth', 'Grid card size', [240, 320, 420, 540]],
       ['gridSpacing', 'Grid spacing', ['standard', 'compact']],
+      ['gridCoverFit', 'Cover fit', ['fill', 'whole']],
+      ['gridShowTags', 'Tags in Grid', ['demand', 'highlighted', 'all']],
       ['gridTruncateTitles', 'Truncate titles in Grid', 'checkbox'],
       ['gridShowDetails', 'Show details in grid cards', 'checkbox'],
-      ['gridShowTags', 'Show tags in grid cards', 'checkbox'],
       ['gridTagCues', 'Show highlight categories in Grid', 'checkbox'],
       ['adaptiveDetailTags', 'Use a responsive layout for detail tags', 'checkbox'],
       ['previewWidth', 'Preview width', 'number', 240, 800],
@@ -504,7 +505,9 @@ export class CompanionApp {
             key === 'backfillMode' ? ({ off: 'When I click Backfill', pages: 'Automatically load a few pages', all: 'Automatically load all pages' })[value] :
             key === 'showFilteredMode' ? ({ inline: 'Reveal in place', only: 'Show filtered only' })[value] :
             key === 'resultsView' ? ({ list: 'List', grid: 'Grid' })[value] :
-            key === 'gridSpacing' ? ({ standard: 'Standard', compact: 'Compact' })[value] : value;
+            key === 'gridSpacing' ? ({ standard: 'Standard', compact: 'Compact' })[value] :
+            key === 'gridCoverFit' ? ({ fill: 'Fill frame', whole: 'Show whole cover' })[value] :
+            key === 'gridShowTags' ? ({ demand: 'On demand', highlighted: 'Highlighted only', all: 'All' })[value] : value;
           const option = this.node('option', label); option.value = value; control.append(option);
         }
         control.value = this.settings[key];
@@ -552,7 +555,7 @@ export class CompanionApp {
         }
         continue;
       }
-      const parent = ['thumbnailSize','previews','reformatDetailPages','resultsView','gridCardWidth','gridSpacing','gridShowDetails','gridShowTags'].includes(key) ? settings : ['backfillMode','backfillPages','groupVersions','showResultHideButton','showFilteredMode'].includes(key)?browsing :
+      const parent = ['thumbnailSize','previews','reformatDetailPages','resultsView','gridCardWidth','gridSpacing','gridCoverFit','gridShowDetails','gridShowTags'].includes(key) ? settings : ['backfillMode','backfillPages','groupVersions','showResultHideButton','showFilteredMode'].includes(key)?browsing :
         ['persistentImages','persistentCacheMB'].includes(key)?this.cacheDetails:key.startsWith('backfill') ? this.optionGroups.results :
         ['gridTruncateTitles', 'gridTagCues', 'adaptiveDetailTags'].includes(key) ? this.optionGroups.appearance :
         key === 'diagnostics' ? this.optionGroups.diagnostics : ['keyboardShortcuts', 'navigationScope'].includes(key) ? this.optionGroups.interaction :
@@ -738,7 +741,7 @@ export class CompanionApp {
       if (this.filteredCaption.textContent !== caption) this.filteredCaption.textContent = caption;
     }
     const list = this.controls.get('resultsView').value === 'list';
-    if (!searching) for (const key of ['gridCardWidth', 'gridSpacing', 'gridTruncateTitles', 'gridShowDetails', 'gridShowTags', 'gridTagCues']) {
+    if (!searching) for (const key of ['gridCardWidth', 'gridSpacing', 'gridCoverFit', 'gridTruncateTitles', 'gridShowDetails', 'gridShowTags', 'gridTagCues']) {
       this.controls.get(key).closest('label').hidden = list;
     }
     this.doc.documentElement.toggleAttribute('data-ep-hide-result-buttons', !this.settings.showResultHideButton);
@@ -918,7 +921,7 @@ export class CompanionApp {
     const other = new Set(['groupVersions', 'favoriteTags', 'cautionTags', 'tagCategories', 'backfillEnabled', 'backfillPages', 'backfillMode',
       'keyboardShortcuts', 'navigationScope', 'globalArrowNavigation', 'diagnostics', 'persistentImages', 'persistentCacheMB',
       'conditionalRules', 'seenMode', 'freeleechView', 'bookmarkFreeleechView', 'collapsedDetailTags',
-      'adaptiveDetailTags', 'gridTagCues', 'listHiddenColumns', 'showResultHideButton', 'reformatDetailPages', 'showFilteredResults', 'showFilteredMode']);
+      'adaptiveDetailTags', 'gridTagCues', 'gridCoverFit', 'listHiddenColumns', 'showResultHideButton', 'reformatDetailPages', 'showFilteredResults', 'showFilteredMode']);
     if (!Object.keys(this.settings).some(key => !other.has(key) && previous[key] !== this.settings[key])) return;
     if (previous.enabled !== this.settings.enabled) {
       this.restartMedia(); return;

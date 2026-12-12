@@ -1,5 +1,7 @@
 # Feature mapping
 
+Version 2.17.0 adds **Cover fit** and **Tags** to Grid’s **View options** and **Settings → Appearance**. **Fill frame** and **On demand** are the defaults. Choose **Show whole cover** to see the entire image or **Highlighted only** to show highlighted tag links on each card. [Grid view](GRID-VIEW.md)
+
 Version 2.16.18 lets you dismiss the download picker by clicking outside it, choosing **Cancel**, or pressing Escape.
 
 Version 2.16.17 opens a version picker from the existing **Download** icon on grouped List and Grid results. Format and size choices appear only in the picker. Single-version downloads work as before. [Alternate versions](REFERENCE.md)
